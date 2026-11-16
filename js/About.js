@@ -136,7 +136,7 @@ export const About = {
 
         <div class="about-profile-card">
             <div class="profile-img-wrapper">
-                <img src="./assets/profile.webp" alt="Ali Seyidzade" class="profile-img" draggable="false" ondragstart="return false;" onerror="this.src='./assets/cfd.webp'">
+                <img src="./assets/profile.webp" alt="Ali Seyidzade" class="profile-img" draggable="false" ondragstart="return false;" onerror="this.src='./assets/cfd.webp'" loading="lazy" decoding="async">
             </div>
             
             <div class="about-content">
@@ -180,7 +180,6 @@ export const About = {
                 </div>
 
                 <div class="tech-item">
-                    <img src="./assets/logos/python.svg" alt="Python" class="tech-icon" draggable="false" ondragstart="return false;" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='./assets/logos/python.png';}">
                     <span class="tech-name">Python</span>
                 </div>
 

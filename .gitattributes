@@ -1,0 +1,8 @@
+# Binary assets: never diff or line-ending mangle these.
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.glb binary
+*.wasm binary
+*.woff2 binary

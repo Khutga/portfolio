@@ -91,6 +91,43 @@ export class UI {
                 });
             }
         });
+
+        // Rotation or the mobile address bar changing height invalidates the
+        // cached section offsets, which silently breaks the menu highlight.
+        let resizeTimer = 0;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => this.updateSectionCache(), 200);
+        });
+
+        // Keep keyboard focus inside the drawer while it is open, so Tab cannot
+        // reach the canvas or the page behind it.
+        this.sidePanel.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab' || !this.sidePanel.classList.contains('active')) return;
+            const focusables = this.sidePanel.querySelectorAll(
+                'a[href], button:not([disabled]), input, textarea, select, [tabindex]:not([tabindex="-1"])'
+            );
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || document.activeElement === this.sidePanel)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
+
+        // Image alt text follows the enlarged image; focus returns on close.
+        const lightbox = document.getElementById('image-lightbox');
+        if (lightbox) {
+            lightbox.addEventListener('click', (e) => {
+                if (e.target === lightbox && this._lightboxReturnFocus) {
+                    this._lightboxReturnFocus = null;
+                }
+            });
+        }
     }
 
     updateSectionCache() {
@@ -138,11 +175,16 @@ export class UI {
         const existingMenu = document.querySelector('.nav-menu');
         if (existingMenu) existingMenu.remove();
 
-        const menuBtn = document.createElement('div');
+        const menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
         menuBtn.className = 'diamond-menu-btn';
+        menuBtn.setAttribute('aria-label', 'Open section menu');
+        menuBtn.setAttribute('aria-expanded', 'false');
+        menuBtn.setAttribute('aria-controls', 'nav-menu');
         document.body.appendChild(menuBtn);
 
         const menuContainer = document.createElement('div');
+        menuContainer.id = 'nav-menu';
         menuContainer.className = 'nav-menu';
 
         const items = [
@@ -167,7 +209,10 @@ export class UI {
                 if (window.innerWidth < 768) {
                     menuContainer.classList.remove('open');
                     const menuBtn = document.querySelector('.diamond-menu-btn');
-                    if (menuBtn) menuBtn.classList.remove('menu-active');
+                    if (menuBtn) {
+                        menuBtn.classList.remove('menu-active');
+                        menuBtn.setAttribute('aria-expanded', 'false');
+                    }
                 }
             });
 
@@ -176,9 +221,10 @@ export class UI {
 
         document.body.appendChild(menuContainer);
 
-        menuBtn.addEventListener('click', (e) => {
-            menuContainer.classList.toggle('open');
-            menuBtn.classList.toggle('menu-active');
+        menuBtn.addEventListener('click', () => {
+            const open = menuContainer.classList.toggle('open');
+            menuBtn.classList.toggle('menu-active', open);
+            menuBtn.setAttribute('aria-expanded', String(open));
         });
     }
 
@@ -219,7 +265,10 @@ export class UI {
                         currentIndex = 0;
                     }
 
+                    this._lightboxReturnFocus = e.target;
+                    if (lightboxImg && e.target.alt) lightboxImg.alt = e.target.alt;
                     showImage(currentIndex);
+                    lightbox.focus({ preventScroll: true });
                     gsap.set(lightbox, { display: 'flex', opacity: 0 });
                     gsap.to(lightbox, { opacity: 1, duration: 0.3 });
 
@@ -234,12 +283,15 @@ export class UI {
         }
 
         const closeLightbox = () => {
+            const back = this._lightboxReturnFocus;
+            this._lightboxReturnFocus = null;
             gsap.to(lightbox, {
                 opacity: 0,
                 duration: 0.3,
                 onComplete: () => {
                     lightbox.style.display = 'none';
                     if (lightboxImg) lightboxImg.src = "";
+                    if (back && back.isConnected) back.focus({ preventScroll: true });
                 }
             });
         };
@@ -278,6 +330,7 @@ export class UI {
         if (menuContainer && menuBtn) {
             menuContainer.classList.add('open');
             menuBtn.classList.add('menu-active');
+            menuBtn.setAttribute('aria-expanded', 'true');
         }
     }
 
@@ -290,11 +343,15 @@ export class UI {
         const targetBtn = document.querySelector(`.nav-btn[data-id="${faceId}"]`);
         if (targetBtn) {
             targetBtn.classList.add('active-page');
+            targetBtn.setAttribute('aria-current', 'true');
         }
     }
 
     clearHighlights() {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-page'));
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            b.classList.remove('active-page');
+            b.removeAttribute('aria-current');
+        });
         this.lastActiveId = "";
     }
 
@@ -315,7 +372,13 @@ export class UI {
             section.classList.add('onepage-section');
             section.style.marginBottom = "150px";
             section.style.paddingTop = "20px";
-            section.innerHTML = sectionData.body;
+            // Park every image src as data-src *before* it reaches the DOM. An
+            // <img src> that was parsed once can still fire its request even if
+            // the attribute is stripped a moment later, so rewrite the markup.
+            section.innerHTML = sectionData.body.replace(
+                /\ssrc="([^"]+\.(?:webp|png|jpe?g|gif|svg))"/gi,
+                ' data-src="$1"'
+            );
             wrapper.appendChild(section);
         });
 
@@ -342,14 +405,29 @@ export class UI {
         this.onClose = callback;
     }
 
+    hydrateImages() {
+        document.querySelectorAll('#side-panel img[data-src]').forEach(img => {
+            img.src = img.dataset.src;
+            img.removeAttribute('data-src');
+        });
+    }
+
     openPanel() {
-        if (this.sidePanel) {
-            this.sidePanel.classList.add('active');
-            setTimeout(() => this.updateSectionCache(), 300);
-        }
+        if (!this.sidePanel) return;
+        this._lastFocused = document.activeElement;
+        this.sidePanel.classList.add('active');
+        this.hydrateImages();
+        this.sidePanel.focus({ preventScroll: true });
+        setTimeout(() => this.updateSectionCache(), 300);
     }
 
     hidePanel() {
-        if (this.sidePanel) this.sidePanel.classList.remove('active');
+        if (!this.sidePanel) return;
+        this.sidePanel.classList.remove('active');
+        const back = this._lastFocused;
+        this._lastFocused = null;
+        if (back && back.isConnected && typeof back.focus === 'function') {
+            back.focus({ preventScroll: true });
+        }
     }
 }

@@ -38,28 +38,51 @@ export class Diamond {
 
             const lite = this.isLite;
             model.traverse((child) => {
-                if (child.isMesh) {
-                    child.material = new THREE.MeshPhysicalMaterial({
-                        color: 0xe0fff0,
-                        metalness: 0,
-                        roughness: 0.02,
-                        transmission: lite ? 0.9 : 1.0,
-                        thickness: lite ? 1.2 : 2.5,
-                        ior: 2.417,
-                        emissive: 0x000000,
-                        emissiveIntensity: 0,
-                        attenuationColor: 0x7afbf4,
-                        attenuationDistance: 0.5,
-                        clearcoat: lite ? 0.6 : 1.0,
-                        clearcoatRoughness: 0,
-                        envMapIntensity: lite ? 1.2 : 2.0,
-                        transparent: true,
-                        side: THREE.DoubleSide
-                    });
+                if (!child.isMesh) return;
+                // `transmission` makes three.js render the WHOLE scene into an
+                // extra render target every frame. That single feature is the most
+                // expensive thing here on phone GPUs, so lite mode swaps the glass
+                // for a clearcoat + env-map crystal that needs no extra pass.
+                child.material = new THREE.MeshPhysicalMaterial(lite ? {
+                    color: 0xd8fff6,
+                    metalness: 0.15,
+                    roughness: 0.06,
+                    transmission: 0,
+                    thickness: 0,
+                    ior: 1.6,
+                    attenuationColor: 0x7afbf4,
+                    attenuationDistance: 0.8,
+                    clearcoat: 0.8,
+                    clearcoatRoughness: 0,
+                    envMapIntensity: 1.4,
+                    transparent: true,
+                    opacity: 0.94,
+                    side: THREE.DoubleSide
+                } : {
+                    color: 0xe0fff0,
+                    metalness: 0,
+                    roughness: 0.02,
+                    transmission: 1.0,
+                    thickness: 2.5,
+                    ior: 2.417,
+                    emissive: 0x000000,
+                    emissiveIntensity: 0,
+                    attenuationColor: 0x7afbf4,
+                    attenuationDistance: 0.5,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0,
+                    envMapIntensity: 2.0,
+                    transparent: true,
+                    side: THREE.DoubleSide
+                });
 
-                    this.addLabelToFace(child);
-                    this.cachedMeshes.push(child);
-                }
+                // Resting look, so the hover fade-out restores it (Effects.js reads these).
+                child.material.userData.baseTransmission = child.material.transmission;
+                child.material.userData.baseRoughness = child.material.roughness;
+                child.material.userData.baseOpacity = child.material.opacity;
+
+                this.addLabelToFace(child);
+                this.cachedMeshes.push(child);
             });
 
             const box = new THREE.Box3().setFromObject(model);
@@ -103,31 +126,33 @@ export class Diamond {
         const labelText = nameMap[mesh.name];
         if (!labelText) return;
 
+        // Half-size atlas on phones: four 1024x512 label textures cost ~16 MB VRAM.
+        const s = this.isLite ? 0.5 : 1;
         const canvas = document.createElement('canvas');
-        canvas.width = 1024;
-        canvas.height = 512;
+        canvas.width = 1024 * s;
+        canvas.height = 512 * s;
         const ctx = canvas.getContext('2d');
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        const fontSize = 70;
+        const fontSize = 70 * s;
         ctx.font = `900 ${fontSize}px 'Inter', 'Segoe UI', sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.letterSpacing = "8px";
 
         ctx.shadowColor = "rgba(0, 0, 0, 1)";
-        ctx.shadowBlur = 20;
-        ctx.lineWidth = 12;
+        ctx.shadowBlur = 20 * s;
+        ctx.lineWidth = 12 * s;
         ctx.strokeStyle = "rgba(0, 0, 0, 0.5)";
         ctx.strokeText(labelText, canvas.width / 2, canvas.height / 2);
 
         ctx.shadowColor = "rgba(0, 255, 255, 1)";
-        ctx.shadowBlur = 50;
+        ctx.shadowBlur = 50 * s;
         ctx.fillStyle = "rgba(0, 255, 255, 0.8)";
         ctx.fillText(labelText, canvas.width / 2, canvas.height / 2);
 
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * s;
         ctx.shadowColor = "rgba(255, 255, 255, 1)";
         ctx.fillStyle = "#ffffff";
         ctx.fillText(labelText, canvas.width / 2, canvas.height / 2);
@@ -273,14 +298,17 @@ export class Diamond {
         });
     }
 
-    rotate() {
+    rotate(dt = 1 / 60) {
         const now = performance.now();
-        this.diamondGroup.rotation.y += this.rotationSpeed;
+        // Per-frame amounts are tuned for 60 fps; scale by elapsed time so phones
+        // (30 fps cap) do not spin and float at half speed.
+        const step = Math.min(dt * 60, 3);
+        this.diamondGroup.rotation.y += this.rotationSpeed * step;
 
         this.diamondGroup.position.y = Math.sin(now * 0.0015) * 0.08;
 
         if (this.energyRing) {
-            this.energyRing.rotation.y += 0.005;
+            this.energyRing.rotation.y += 0.005 * step;
             this.energyRing.position.copy(this.diamondGroup.position);
             this.energyRing.rotation.z = Math.sin(now * 0.001) * 0.10;
 

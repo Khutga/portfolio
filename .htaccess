@@ -21,7 +21,9 @@ Options -Indexes
     # (onsubmit/ondragstart/onerror). Removing it breaks `import three` resolution.
     # blob: in connect-src = GLTF embedded textures; worker-src blob: = Draco decoder worker;
     # 'wasm-unsafe-eval' = allow Draco WASM compile without full 'unsafe-eval'.
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://unpkg.com https://esm.sh https://www.google.com https://www.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: https://unpkg.com https://esm.sh https://www.google.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    # three.js/GSAP are now self-hosted (./vendor), so no third-party script
+    # origin is needed any more — only reCAPTCHA remains.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://www.google.com https://www.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: https://www.google.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>
 
 # --- Caching: immutable 3D + image assets, short HTML ---
@@ -29,8 +31,14 @@ Options -Indexes
     ExpiresActive On
     ExpiresByType model/gltf-binary "access plus 30 days"
     ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
     ExpiresByType image/svg+xml "access plus 30 days"
     ExpiresByType application/javascript "access plus 7 days"
     ExpiresByType text/css "access plus 7 days"
     ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# --- Compression: JS/CSS/HTML/SVG are text and travel ~70% smaller ---
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json application/manifest+json image/svg+xml
 </IfModule>

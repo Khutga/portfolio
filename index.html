@@ -17,23 +17,65 @@
     <meta property="og:url" content="https://seyidzade.sbs/">
     <meta property="og:title" content="Ali Seyidzade — Full-Stack Developer">
     <meta property="og:description" content="Flutter & Dart mobile apps, React frontends, Node.js backends and 3D web experiences. View projects, skills and contact.">
-    <meta property="og:image" content="https://seyidzade.sbs/assets/profile.webp">
+    <meta property="og:image" content="https://seyidzade.sbs/assets/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ali Seyidzade — Full-Stack Developer">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Ali Seyidzade">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Ali Seyidzade — Full-Stack Developer">
     <meta name="twitter:description" content="Flutter, Dart, React, Three.js — projects, skills and contact.">
-    <meta name="twitter:image" content="https://seyidzade.sbs/assets/profile.webp">
+    <meta name="twitter:image" content="https://seyidzade.sbs/assets/og.png">
+    <meta name="twitter:image:alt" content="Ali Seyidzade — Full-Stack Developer">
 
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="preconnect" href="https://esm.sh" crossorigin>
 
+    <!-- three.js and GSAP are vendored under ./vendor (same module layout as the
+         npm packages) so a CDN outage can never blank the site. Update both the
+         files and this map together. -->
     <script type="importmap">
         {
             "imports": {
-                "three": "https://unpkg.com/three@0.172.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.172.0/examples/jsm/",
-                "gsap": "https://esm.sh/gsap"
+                "three": "./vendor/three/build/three.module.js",
+                "three/addons/": "./vendor/three/examples/jsm/",
+                "gsap": "./vendor/gsap/index.js"
             }
+        }
+    </script>
+
+    <!-- Must stay AFTER the import map: a module preload before it would start
+         module loading and invalidate the map. -->
+    <link rel="modulepreload" href="./vendor/three/build/three.module.js">
+    <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/GLTFLoader.js">
+    <link rel="modulepreload" href="./vendor/three/examples/jsm/controls/OrbitControls.js">
+    <link rel="modulepreload" href="./vendor/three/examples/jsm/environments/RoomEnvironment.js">
+    <link rel="modulepreload" href="./vendor/gsap/index.js">
+
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            "name": "Ali Seyidzade",
+            "jobTitle": "Full-Stack Developer",
+            "url": "https://seyidzade.sbs/",
+            "image": "https://seyidzade.sbs/assets/profile.webp",
+            "email": "mailto:seyidzade62@gmail.com",
+            "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Bursa",
+                "addressCountry": "TR"
+            },
+            "alumniOf": {
+                "@type": "CollegeOrUniversity",
+                "name": "Uludağ University"
+            },
+            "knowsAbout": ["Flutter", "Dart", "React", "Node.js", "Three.js", "Firebase", "Python"],
+            "sameAs": [
+                "https://github.com/Khutga",
+                "https://linkedin.com/in/ali-seyidzade-03020b223",
+                "https://www.instagram.com/sdz.ali/"
+            ]
         }
     </script>
 
@@ -55,14 +97,11 @@
             <div class="loader-error" hidden></div>
         </div>
     </div>
-    <main id="side-panel" aria-label="Portfolio content">
+    <div id="side-panel" role="dialog" aria-modal="true" aria-label="Portfolio sections" tabindex="-1">
         <button id="close-side-btn" aria-label="Close panel">&times;</button>
-        <div class="content-wrapper">
-            <h1 id="side-title">Başlık</h1>
-            <p id="side-desc">İçerik metni buraya gelecek...</p>
-        </div>
-    </main>
-    <div id="image-lightbox" class="image-modal" role="dialog" aria-label="Image preview">
+        <div class="content-wrapper"></div>
+    </div>
+    <div id="image-lightbox" class="image-modal" role="dialog" aria-modal="true" aria-label="Image preview" tabindex="-1">
         <button class="lightbox-nav lightbox-prev" aria-label="Previous image">&#10094;</button>
         <img alt="Preview">
         <button class="lightbox-nav lightbox-next" aria-label="Next image">&#10095;</button>

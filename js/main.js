@@ -84,6 +84,18 @@ class DiamondPortfolio {
         this.ui.renderOnePageContent(this.contentMap);
         this.ui.initLightbox();
 
+        // Phone / weak-device frame budget: this scene is decorative, 30 fps looks
+        // the same and uses roughly half the GPU time and battery.
+        this._minFrameMs = this.sceneManager.isLite ? 1000 / 30 : 0;
+        this._lastFrame = 0;
+
+        // Honour the OS "reduce motion" setting: keep the decorative scene still.
+        this._reducedMotion = this.prefersReducedMotion();
+        const motionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motionQuery && motionQuery.addEventListener) {
+            motionQuery.addEventListener('change', (e) => { this._reducedMotion = e.matches; });
+        }
+
         this.animate();
 
     }
@@ -278,7 +290,8 @@ class DiamondPortfolio {
     }
 
     onMouseMove(event) {
-        if (event.target.closest('#side-panel') || event.target.closest('.nav-menu')) {
+        const target = event.target;
+        if (target && target.closest && (target.closest('#side-panel') || target.closest('.nav-menu'))) {
             this.clearHover();
             return;
         }
@@ -445,25 +458,46 @@ class DiamondPortfolio {
         Effects.leaveSplitView(
             this.diamond,
             this.ui,
-            this.sceneManager.controls
+            this.sceneManager.controls,
+            this.sceneManager.camera,
+            this.isMobileView() ? 4.5 : 2.5
         );
     }
 
-    animate() {
-        requestAnimationFrame(() => this.animate());
+    isMobileView() {
+        return window.innerWidth < 768;
+    }
+
+    prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    animate = () => {
+        this._raf = requestAnimationFrame(this.animate);
+
+        const now = performance.now();
+        if (this._minFrameMs && now - this._lastFrame < this._minFrameMs - 1) return;
+        this._lastFrame = now;
 
         const deltaTime = Math.min(this.clock.getDelta(), 0.05);
 
-        // Smooth crystal tilt toward mouse target (replaces mousemove tween flood)
-        const rot = this.diamond.diamondGroup.rotation;
-        rot.x += (this.tiltTarget.x - rot.x) * 0.08;
-        rot.z += (this.tiltTarget.z - rot.z) * 0.08;
+        // On phones the panel is full-screen, so the canvas is invisible: skip the
+        // render entirely while reading instead of drawing behind the panel.
+        if (this.isSplitView && this.isMobileView()) return;
 
-        if (this.diamond) this.diamond.rotate();
-        if (this.background) {
-            // Jet keeps flying even with the menu open (stars stay calm while reading).
-            if (!this.isSplitView) this.background.update(deltaTime);
-            else this.background.updateJet(deltaTime);
+        if (!this._reducedMotion) {
+            // Frame-rate independent smoothing (this is 0.08/frame at 60 fps).
+            const smooth = 1 - Math.exp(-deltaTime * 5.2);
+            const rot = this.diamond.diamondGroup.rotation;
+            rot.x += (this.tiltTarget.x - rot.x) * smooth;
+            rot.z += (this.tiltTarget.z - rot.z) * smooth;
+
+            if (this.diamond) this.diamond.rotate(deltaTime);
+            if (this.background) {
+                // Jet keeps flying even with the menu open (stars stay calm while reading).
+                if (!this.isSplitView) this.background.update(deltaTime);
+                else this.background.updateJet(deltaTime);
+            }
         }
         this.sceneManager.render();
     }

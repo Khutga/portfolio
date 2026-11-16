@@ -127,7 +127,20 @@ export class Effects {
         return tl;
     }
 
-    static leaveSplitView(diamond, ui, controls) {
+    static leaveSplitView(diamond, ui, controls, camera, homeZ = 2.5) {
+        // Opening the panel pulled the camera to z=2.5; put it back, otherwise a
+        // phone (home z 4.5) returns to a zoomed-in crystal after closing.
+        if (camera) {
+            gsap.to(camera.position, {
+                x: 0,
+                y: 0,
+                z: homeZ,
+                duration: 0.8,
+                ease: "power3.inOut",
+                overwrite: true
+            });
+        }
+
         const tl = gsap.timeline();
 
         tl.call(() => ui.hidePanel())
@@ -164,11 +177,14 @@ export class Effects {
             });
         }
         else {
+            // Restore whatever the material was born with — lite mode has no
+            // transmission, desktop keeps its glassy 1.0.
+            const ud = object.material.userData || {};
             gsap.to(object.material, {
                 emissiveIntensity: 0,
-                transmission: 1.0,
-                opacity: 1.0,
-                roughness: 0.02,
+                transmission: ud.baseTransmission !== undefined ? ud.baseTransmission : 1.0,
+                opacity: ud.baseOpacity !== undefined ? ud.baseOpacity : 1.0,
+                roughness: ud.baseRoughness !== undefined ? ud.baseRoughness : 0.02,
                 duration: 0.5,
                 overwrite: true
             });

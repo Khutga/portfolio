@@ -75,7 +75,7 @@ export class Background {
 
         // jetoptimized.glb is Draco-compressed — wire up the WASM decoder
         const draco = new DRACOLoader(this.loadingManager);
-        draco.setDecoderPath('https://unpkg.com/three@0.172.0/examples/jsm/libs/draco/');
+        draco.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
         loader.setDRACOLoader(draco);
 
         loader.load('./assets/jetoptimized.glb', (gltf) => {
@@ -224,12 +224,15 @@ export class Background {
     }
 
     createNebula() {
-        const sphereGeo = new THREE.SphereGeometry(800, 48, 32);
+        // Phones get a smaller skybox: 6000 canvas dots + a 48x32 sphere cost real
+        // startup time for detail nobody can resolve at phone resolution.
+        const texScale = this.isLite ? 0.5 : 1;
+        const sphereGeo = new THREE.SphereGeometry(800, this.isLite ? 24 : 48, this.isLite ? 16 : 32);
         sphereGeo.scale(-1, 1, 1);
 
         const canvas = document.createElement('canvas');
-        canvas.width = 1024;
-        canvas.height = 512;
+        canvas.width = 1024 * texScale;
+        canvas.height = 512 * texScale;
         const ctx = canvas.getContext('2d');
 
         const gradient = ctx.createRadialGradient(
@@ -245,7 +248,8 @@ export class Background {
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        for (let i = 0; i < 6000; i++) {
+        const dotCount = this.isLite ? 1500 : 6000;
+        for (let i = 0; i < dotCount; i++) {
             const x = Math.random() * canvas.width;
             const y = Math.random() * canvas.height;
             const alpha = Math.random() * 0.15;

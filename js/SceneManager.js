@@ -72,18 +72,39 @@ export class SceneManager {
         this.scene.environment = pmremGenerator.fromScene(environment).texture;
         pmremGenerator.dispose();
 
-        window.addEventListener('resize', () => this.onWindowResize());
+        this._lastW = window.innerWidth;
+        this._lastH = window.innerHeight;
+        this._lastMobile = isMobile;
+
+        // Mobile browsers fire resize on every address-bar show/hide; coalesce
+        // them into one rAF so we never rebuild the drawing buffer mid-scroll.
+        let resizeRaf = 0;
+        window.addEventListener('resize', () => {
+            if (resizeRaf) return;
+            resizeRaf = requestAnimationFrame(() => {
+                resizeRaf = 0;
+                this.onWindowResize();
+            });
+        });
     }
 
     onWindowResize() {
-        this.camera.aspect = window.innerWidth / window.innerHeight;
-        this.camera.updateProjectionMatrix();
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (w === this._lastW && h === this._lastH) return;
+        this._lastW = w;
+        this._lastH = h;
 
-        if (window.innerWidth < 768) {
-            this.camera.position.z = 4.5;
-        } else {
-            this.camera.position.z = 2.5;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+
+        // Only restore the default distance on a real layout change (rotation or
+        // crossing the mobile breakpoint) — not on address-bar height flicker.
+        const wasMobile = this._lastMobile;
+        this._lastMobile = w < 768;
+        if (wasMobile !== this._lastMobile) {
+            this.camera.position.z = w < 768 ? 4.5 : 2.5;
         }
     }
 
