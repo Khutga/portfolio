@@ -37,20 +37,20 @@
     <script type="importmap">
         {
             "imports": {
-                "three": "./vendor/three/build/three.module.js",
-                "three/addons/": "./vendor/three/examples/jsm/",
-                "gsap": "./vendor/gsap/index.js"
+                "three": "./lib/three/build/three.module.js",
+                "three/addons/": "./lib/three/examples/jsm/",
+                "gsap": "./lib/gsap/index.js"
             }
         }
     </script>
 
     <!-- Must stay AFTER the import map: a module preload before it would start
          module loading and invalidate the map. -->
-    <link rel="modulepreload" href="./vendor/three/build/three.module.js">
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/GLTFLoader.js">
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/controls/OrbitControls.js">
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/environments/RoomEnvironment.js">
-    <link rel="modulepreload" href="./vendor/gsap/index.js">
+    <link rel="modulepreload" href="./lib/three/build/three.module.js">
+    <link rel="modulepreload" href="./lib/three/examples/jsm/loaders/GLTFLoader.js">
+    <link rel="modulepreload" href="./lib/three/examples/jsm/controls/OrbitControls.js">
+    <link rel="modulepreload" href="./lib/three/examples/jsm/environments/RoomEnvironment.js">
+    <link rel="modulepreload" href="./lib/gsap/index.js">
 
     <script type="application/ld+json">
         {

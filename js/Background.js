@@ -75,7 +75,7 @@ export class Background {
 
         // jetoptimized.glb is Draco-compressed — wire up the WASM decoder
         const draco = new DRACOLoader(this.loadingManager);
-        draco.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/');
+        draco.setDecoderPath('./lib/three/examples/jsm/libs/draco/gltf/');
         loader.setDRACOLoader(draco);
 
         loader.load('./assets/jetoptimized.glb', (gltf) => {
