@@ -233,6 +233,34 @@ body.is-reading .hero {
     transition: opacity 0.5s ease;
 }
 
+/* --- Intro: the landing text rises in once the stone has appeared ------- */
+
+body.has-intro:not(.is-ready) .hero-title,
+body.has-intro:not(.is-ready) .hero-role,
+body.has-intro:not(.is-ready) .hero-nav a,
+body.has-intro:not(.is-ready) #interaction-hint {
+    opacity: 0;
+}
+
+body.has-intro.is-ready .hero-title { animation: rise-in 1s var(--ease-out) both; }
+body.has-intro.is-ready .hero-role { animation: rise-in 1s var(--ease-out) 0.12s both; }
+body.has-intro.is-ready .hero-nav a { animation: rise-in 0.9s var(--ease-out) both; }
+body.has-intro.is-ready .hero-nav a:nth-child(1) { animation-delay: 0.25s; }
+body.has-intro.is-ready .hero-nav a:nth-child(2) { animation-delay: 0.31s; }
+body.has-intro.is-ready .hero-nav a:nth-child(3) { animation-delay: 0.37s; }
+body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
+body.has-intro.is-ready #interaction-hint { animation: fade-in 1.2s ease 0.9s both; }
+
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 /* ==========================================================================
    Reading panel
    ========================================================================== */
@@ -1053,6 +1081,31 @@ body.is-reading .nav-menu {
 }
 
 /* ==========================================================================
+   No WebGL: the panel becomes the page
+   ========================================================================== */
+
+.no-webgl .hero,
+.no-webgl #interaction-hint,
+.no-webgl #close-side-btn {
+    display: none;
+}
+
+.no-webgl #side-panel {
+    width: calc(100% - 240px);
+    transform: none;
+    transition: none;
+    background: var(--void);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.no-webgl .content-wrapper {
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
+/* ==========================================================================
    Tablet: stack project rows
    ========================================================================== */
 
@@ -1180,6 +1233,10 @@ body.is-reading .nav-menu {
     }
 
     .send-btn {
+        width: 100%;
+    }
+
+    .no-webgl #side-panel {
         width: 100%;
     }
 

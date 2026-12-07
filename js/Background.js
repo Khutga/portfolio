@@ -1,16 +1,12 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { isLiteMode } from './device.js';
 
-const TRAIL_LENGTH = 90;
-const JET_TARGET_SIZE = 20; // Star Destroyer scale — big overhead flyby
-const JET_LOOP_DURATION = 70; // slow pass, left -> right
+const SHARD_COUNT = 22;      // desktop
+const SHARD_COUNT_LITE = 9; // phones / weak devices
 
 export class Background {
-    constructor(scene, loadingManager) {
+    constructor(scene) {
         this.scene = scene;
-        this.loadingManager = loadingManager;
         this.backgroundSphere = null;
         this.stars = null;
         this.dustClouds = null;
@@ -21,32 +17,16 @@ export class Background {
         this.isMobile = window.innerWidth < 768;
         this.isLite = isLiteMode();
 
-        this.jet = null;
-        this.jetCurve = null;
-        this.jetProgress = Math.random();
-        this.jetBank = 0;
-        this.jetNoseOffset = 0;
-        this.jetTrails = [];
-        this.engineGlow = null;
-        this.engineFlicker = 0;
-
-        // Reusable temps (avoid per-frame allocation)
-        this._tmpPos = new THREE.Vector3();
-        this._tmpTan = new THREE.Vector3();
-        this._tmpLook = new THREE.Vector3();
-        this._tmpEmit = new THREE.Vector3();
-        this._prevTangent = new THREE.Vector3(1, 0, 0);
+        this.shards = null;
+        this.shardData = [];
+        this.shardTime = 0;
+        this._m = new THREE.Matrix4();
+        this._q = new THREE.Quaternion();
+        this._e = new THREE.Euler();
+        this._p = new THREE.Vector3();
+        this._s = new THREE.Vector3();
 
         this.init();
-    }
-
-    shouldSkipJet() {
-        try {
-            if (window.innerWidth < 768) return true;
-            const conn = navigator.connection || navigator.webkitConnection;
-            if (conn && conn.saveData) return true;
-        } catch (e) { /* ignore */ }
-        return false;
     }
 
     init() {
@@ -55,162 +35,50 @@ export class Background {
         this.createDustClouds();
         this.createTwinklingStars();
         this.createLights();
-        this.createJet();
+        this.createShards();
     }
 
-    createJet() {
-        if (this.shouldSkipJet()) return; // phones / data-saver only — desktop always gets the jet
-
-        const loader = new GLTFLoader(this.loadingManager);
-
-        // jetoptimized.glb is Draco-compressed — wire up the WASM decoder
-        const draco = new DRACOLoader(this.loadingManager);
-        draco.setDecoderPath('./lib/three/examples/jsm/libs/draco/gltf/');
-        loader.setDRACOLoader(draco);
-
-        loader.load('./assets/jetoptimized.glb', (gltf) => {
-            const model = gltf.scene;
-
-            // Normalize scale so the jet reads clearly at background distance.
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            box.getSize(size);
-            const maxDim = Math.max(size.x, size.y, size.z) || 1;
-            const scale = JET_TARGET_SIZE / maxDim;
-
-            const center = new THREE.Vector3();
-            box.getCenter(center);
-            model.position.sub(center);
-            model.scale.setScalar(scale);
-
-            // Dark stealth finish, but still readable on desktop GPUs.
-            model.traverse((child) => {
-                if (child.isMesh) {
-                    child.castShadow = false;
-                    child.receiveShadow = false;
-                    const mat = child.material;
-                    if (mat) {
-                        if ('color' in mat && mat.color) mat.color.multiplyScalar(0.32);
-                        if ('emissive' in mat && mat.emissive) mat.emissive.setRGB(0, 0, 0);
-                        if ('metalness' in mat) mat.metalness = 0.85;
-                        if ('roughness' in mat) mat.roughness = 0.55;
-                        if ('envMapIntensity' in mat) mat.envMapIntensity = 0.5;
-                        mat.toneMapped = true;
-                    }
-                }
-            });
-
-            this.jet = new THREE.Group();
-            this.jet.add(model);
-            this.jet.frustumCulled = false;
-
-            this.createEngineGlow();
-            this.createJetTrails();
-
-            this.jetCurve = this.createJetPath();
-            const startPoint = this.jetCurve.getPointAt(this.jetProgress);
-            this.jet.position.copy(startPoint);
-
-            this.scene.add(this.jet);
-        });
-    }
-
-    createEngineGlow() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 64;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-        grad.addColorStop(0, 'rgba(160,240,255,1)');
-        grad.addColorStop(0.25, 'rgba(0,200,255,0.8)');
-        grad.addColorStop(1, 'rgba(0,80,255,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 64, 64);
-
-        const mat = new THREE.SpriteMaterial({
-            map: new THREE.CanvasTexture(canvas),
-            blending: THREE.AdditiveBlending,
+    // Small glass shards drifting through the scene, cut like the main stone.
+    // One InstancedMesh = one draw call for all of them.
+    createShards() {
+        const count = this.isLite ? SHARD_COUNT_LITE : SHARD_COUNT;
+        const geo = new THREE.OctahedronGeometry(1, 0);
+        geo.scale(0.55, 1, 0.55);
+        const mat = new THREE.MeshStandardMaterial({
+            color: 0x8fe8dc,
+            metalness: 0.55,
+            roughness: 0.08,
+            envMapIntensity: 1.1,
+            flatShading: true,
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.42,
             depthWrite: false
         });
-        this.engineGlow = new THREE.Sprite(mat);
-        const s = JET_TARGET_SIZE * 0.28;
-        this.engineGlow.scale.set(s, s, 1);
-        // Rear of the craft (jet faces +Z after lookAt)
-        this.engineGlow.position.set(0, 0.1, -JET_TARGET_SIZE * 0.55);
-        this.jet.add(this.engineGlow);
-    }
+        this.shards = new THREE.InstancedMesh(geo, mat, count);
+        this.shards.frustumCulled = false;
+        this.shards.raycast = () => { };
 
-    createJetTrails() {
-        const s = JET_TARGET_SIZE;
-        // Wingtips + engine: offsets in jet-local space
-        const emitters = [
-            new THREE.Vector3(0, 0.1, -s * 0.55)
-        ];
-
-        this.jetTrails = emitters.map((offset) => {
-            const positions = new Float32Array(TRAIL_LENGTH * 3);
-            const colors = new Float32Array(TRAIL_LENGTH * 3);
-            const geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            const mat = new THREE.LineBasicMaterial({
-                vertexColors: true,
-                blending: THREE.AdditiveBlending,
-                transparent: true,
-                opacity: 0.6,
-                depthWrite: false
+        for (let i = 0; i < count; i++) {
+            // A shell around the stone, kept out of the middle of the view so
+            // nothing drifts in front of the crystal or the text.
+            let x, y, z, spread;
+            do {
+                z = -9 - Math.random() * 18;
+                spread = -z * 0.85; // roughly the visible half-width at that depth
+                x = (Math.random() - 0.5) * 2.4 * spread;
+                y = (Math.random() - 0.5) * 1.3 * spread;
+            } while (Math.abs(x) < spread * 0.38 && Math.abs(y) < spread * 0.42);
+            this.shardData.push({
+                base: new THREE.Vector3(x, y, z),
+                size: 0.2 + Math.random() * 0.45,
+                rot: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+                spin: new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.4),
+                bob: Math.random() * Math.PI * 2,
+                drift: 0.15 + Math.random() * 0.35
             });
-            const line = new THREE.Line(geo, mat);
-            line.frustumCulled = false;
-            this.scene.add(line);
-            return { offset, line, positions, colors, seeded: false };
-        });
-    }
-
-    pushTrail(trail, worldPos) {
-        const { positions, colors } = trail;
-        // Shift history back, append new point at the end (head)
-        positions.copyWithin(0, 3);
-        colors.copyWithin(0, 3);
-        const h = (TRAIL_LENGTH - 1) * 3;
-        positions[h] = worldPos.x;
-        positions[h + 1] = worldPos.y;
-        positions[h + 2] = worldPos.z;
-        // Rebuild fade: tail (black/invisible) -> head (bright cyan)
-        for (let i = 0; i < TRAIL_LENGTH; i++) {
-            const t = i / (TRAIL_LENGTH - 1);
-            const b = t * t;
-            colors[i * 3] = 0.25 * b;
-            colors[i * 3 + 1] = 0.85 * b;
-            colors[i * 3 + 2] = 1.0 * b;
         }
-        trail.line.geometry.attributes.position.needsUpdate = true;
-        trail.line.geometry.attributes.color.needsUpdate = true;
-    }
-
-    seedTrail(trail, worldPos) {
-        for (let i = 0; i < TRAIL_LENGTH; i++) {
-            trail.positions[i * 3] = worldPos.x;
-            trail.positions[i * 3 + 1] = worldPos.y;
-            trail.positions[i * 3 + 2] = worldPos.z;
-        }
-        trail.line.geometry.attributes.position.needsUpdate = true;
-        trail.seeded = true;
-    }
-
-    createJetPath() {
-        // Star Destroyer flyby: straight line, left -> right, high above the
-        // crystal and behind it (z < 0) so it never occludes clicks.
-        // Ends are far off-screen so the wrap jump is invisible.
-        const points = [
-            new THREE.Vector3(-65, 8.5, -16),
-            new THREE.Vector3(-22, 8.5, -16),
-            new THREE.Vector3(22, 8.5, -16),
-            new THREE.Vector3(65, 8.5, -16)
-        ];
-        return new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0);
+        this.updateAmbient(0);
+        this.scene.add(this.shards);
     }
 
     createNebula() {
@@ -489,47 +357,27 @@ export class Background {
             this.twinkleStars.position.y += (targetY - this.twinkleStars.position.y) * 0.05;
         }
 
-        this.updateJet(deltaTime);
+        this.updateAmbient(deltaTime);
     }
 
-    updateJet(deltaTime) {
-        if (!this.jet || !this.jetCurve) return;
-
-        this.jetProgress += deltaTime / JET_LOOP_DURATION;
-        if (this.jetProgress > 1) {
-            this.jetProgress -= 1;
-            // Straight flyby wraps right-edge -> left-edge: re-seed trails
-            // so no streak line crosses the screen on teleport.
-            for (const trail of this.jetTrails) trail.seeded = false;
+    // Keeps running while the panel is open, so the scene beside it stays alive.
+    updateAmbient(deltaTime) {
+        if (!this.shards) return;
+        this.shardTime += deltaTime;
+        const t = this.shardTime;
+        for (let i = 0; i < this.shardData.length; i++) {
+            const d = this.shardData[i];
+            this._p.set(
+                d.base.x + Math.sin(t * 0.05 * d.drift + d.bob) * 1.2 + this.mouseX * 2.5,
+                d.base.y + Math.sin(t * 0.3 * d.drift + d.bob) * 0.4 - this.mouseY * 2.5,
+                d.base.z
+            );
+            this._e.set(d.rot.x + t * d.spin.x, d.rot.y + t * d.spin.y, d.rot.z + t * d.spin.z);
+            this._q.setFromEuler(this._e);
+            this._s.setScalar(d.size);
+            this._m.compose(this._p, this._q, this._s);
+            this.shards.setMatrixAt(i, this._m);
         }
-
-        const position = this.jetCurve.getPointAt(this.jetProgress, this._tmpPos);
-        const tangent = this.jetCurve.getTangentAt(this.jetProgress, this._tmpTan).normalize();
-
-        this.jet.position.copy(position);
-        this.jet.up.set(0, 1, 0);
-        this._tmpLook.copy(position).add(tangent);
-        this.jet.lookAt(this._tmpLook);
-        if (this.jetNoseOffset) this.jet.rotateY(this.jetNoseOffset);
-
-        // Bank into curves using turn rate vs previous frame (1 tangent lookup instead of 2)
-        const turnRate = this._prevTangent.x * tangent.z - this._prevTangent.z * tangent.x;
-        const targetBank = THREE.MathUtils.clamp(turnRate * 60, -0.5, 0.5);
-        this.jetBank += (targetBank - this.jetBank) * 0.03;
-        this.jet.rotateZ(this.jetBank);
-        this._prevTangent.copy(tangent);
-
-        // Trails + engine flicker
-        this.jet.updateMatrixWorld();
-        for (const trail of this.jetTrails) {
-            this._tmpEmit.copy(trail.offset).applyMatrix4(this.jet.matrixWorld);
-            if (!trail.seeded) this.seedTrail(trail, this._tmpEmit);
-            else this.pushTrail(trail, this._tmpEmit);
-        }
-        if (this.engineGlow) {
-            this.engineFlicker += deltaTime * 20;
-            const f = 0.75 + Math.sin(this.engineFlicker) * 0.15;
-            this.engineGlow.material.opacity = f;
-        }
+        this.shards.instanceMatrix.needsUpdate = true;
     }
 }

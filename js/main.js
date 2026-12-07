@@ -10,16 +10,24 @@ import { Contact } from './Contact.js';
 import { Projects } from './Projects.js';
 import { About } from './About.js';
 
+const SECTIONS = {
+    'Face_About': About,
+    'Face_Experience': Skills,
+    'Face_Projects': Projects,
+    'Face_Contact': Contact
+};
+
 // reCAPTCHA v3 site key (public by design; the secret lives in config.php).
 const RECAPTCHA_SITE_KEY = '6LdYPVosAAAAABR9SpfZdem6jkRJwESVBEgft29w';
 
 class DiamondPortfolio {
     constructor() {
         this.sceneManager = new SceneManager();
-        const loadingManager = this.setupLoadingManager();
-        this.background = new Background(this.sceneManager.scene, loadingManager);
-        this.diamond = new Diamond(this.sceneManager.scene, loadingManager);
+        this.background = new Background(this.sceneManager.scene);
+        this.diamond = new Diamond(this.sceneManager.scene);
         this.ui = new UI();
+        // The intro hides the landing text until the scene is ready (see CSS).
+        document.body.classList.add('has-intro');
 
         this.isSplitView = false;
         this.isLoaded = false;
@@ -56,12 +64,7 @@ class DiamondPortfolio {
         canvas.addEventListener('pointerdown', (e) => this.onPointerDown(e));
         canvas.addEventListener('pointerup', (e) => this.onPointerUp(e));
         canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-        this.contentMap = {
-            'Face_Projects': Projects,
-            'Face_Experience': Skills,
-            'Face_About': About,
-            'Face_Contact': Contact
-        };
+        this.contentMap = SECTIONS;
 
         this.ui.onScrollPower = (power) => {
             const targetSpeed = Math.min(0.15, power * 0.05);
@@ -82,7 +85,7 @@ class DiamondPortfolio {
         };
         this.ui.renderOnePageContent(this.contentMap);
         this.ui.initLightbox();
-        this.bindContactForm();
+        bindContactForm();
 
         // Phone / weak-device frame budget: this scene is decorative, 30 fps looks
         // the same and uses roughly half the GPU time and battery.
@@ -97,50 +100,27 @@ class DiamondPortfolio {
         }
 
         this.animate();
-
+        this.startLoading();
     }
 
-    setupLoadingManager() {
-        const manager = new THREE.LoadingManager();
-        const loaderBar = document.querySelector('.loader-bar');
-        const loaderPercentage = document.querySelector('.loader-percentage');
-        const loaderText = document.querySelector('.loader-text');
-        const loaderError = document.querySelector('.loader-error');
-        const preloader = document.getElementById('preloader');
-
-        manager.onProgress = (url, itemsLoaded, itemsTotal) => {
-            if (!itemsTotal) return;
-            const progress = (itemsLoaded / itemsTotal) * 100;
-            if (loaderBar) loaderBar.style.transform = `scaleX(${progress / 100})`;
-            if (loaderPercentage) loaderPercentage.innerText = Math.round(progress) + '%';
-        };
-
-        manager.onError = (url) => {
-            console.warn('Asset failed to load:', url);
-            if (loaderError) {
-                loaderError.hidden = false;
-                loaderError.textContent = 'Part of the 3D scene did not load. Showing a simpler version.';
-            }
-            // Don't hang forever on a missing .glb — finish with what we have.
-            clearTimeout(this._loadFallbackTimer);
-            this._loadFallbackTimer = setTimeout(() => this.finishLoading(), 1500);
-        };
-
-        // Safety net: never trap the user behind the loader (slow CDN, blocked Draco, missing file).
-        clearTimeout(this._loadFallbackTimer);
-        this._loadFallbackTimer = setTimeout(() => {
-            if (!this.isLoaded) {
-                console.warn('Loading timed out — forcing lite finish.');
-                this.finishLoading();
-            }
-        }, 15000);
-
-        manager.onLoad = () => {
-            clearTimeout(this._loadFallbackTimer);
-            this.finishLoading();
-        };
-
-        return manager;
+    // Nothing is downloaded for the scene any more (the stone is generated in
+    // code), so "loading" is: label font ready, shaders compiled, first frame.
+    async startLoading() {
+        const bar = document.querySelector('.loader-bar');
+        if (bar) bar.style.transform = 'scaleX(0.35)';
+        const safety = setTimeout(() => this.finishLoading(), 8000);
+        try {
+            await this.diamond.ready;
+            if (bar) bar.style.transform = 'scaleX(0.7)';
+            const { renderer, scene, camera } = this.sceneManager;
+            if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        } catch (e) {
+            console.warn(e);
+        }
+        clearTimeout(safety);
+        if (bar) bar.style.transform = 'scaleX(1)';
+        this.finishLoading();
     }
 
     finishLoading() {
@@ -161,14 +141,10 @@ class DiamondPortfolio {
             } catch (e) { console.warn(e); }
         }
 
-        gsap.to(this.diamond, {
-            rotationSpeed: 0.15,
-            duration: 0.1,
-            overwrite: true,
-            onComplete: () => {
-                this.diamond.rotationSpeed = 0.01;
-            }
-        });
+        const pending = (this._pendingHash || (window.location.hash || '').replace('#', '').toLowerCase());
+        this._pendingHash = '';
+        const deepLinkFace = pending ? this.hashToFace(pending) : '';
+        this.playIntro(!deepLinkFace && !this._reducedMotion);
 
         // Allow clicks only after everything is ready, and stop the
         // fading preloader from eating / blocking pointer events.
@@ -186,14 +162,23 @@ class DiamondPortfolio {
         });
 
         // Deep link: seyidzade.sbs/#projects etc. opens right after load.
-        const pending = (this._pendingHash || (window.location.hash || '').replace('#', '').toLowerCase());
-        this._pendingHash = '';
-        if (pending) {
-            const face = this.hashToFace(pending);
-            if (face) {
-                setTimeout(() => this.triggerSection(face), 900);
-            }
+        if (deepLinkFace) setTimeout(() => this.triggerSection(deepLinkFace), 900);
+    }
+
+    // The one orchestrated moment: as the loader fades, the stone grows in
+    // with a spin and the landing text follows (CSS staggers it on .is-ready).
+    playIntro(animate) {
+        const delay = 0.45;
+        setTimeout(() => document.body.classList.add('is-ready'), animate ? 700 : 0);
+        if (!animate) {
+            this.diamond.rotationSpeed = 0.002;
+            return;
         }
+        const scale = this.diamond.diamondGroup.scale;
+        gsap.fromTo(scale, { x: 0.001, y: 0.001, z: 0.001 },
+            { x: this.diamond.baseScale, y: this.diamond.baseScale, z: this.diamond.baseScale, duration: 1.8, delay, ease: 'expo.out' });
+        gsap.fromTo(this.diamond, { rotationSpeed: 0.22 },
+            { rotationSpeed: 0.002, duration: 2.6, delay, ease: 'power3.out', overwrite: true });
     }
 
     faceToHash(faceName) {
@@ -304,20 +289,15 @@ class DiamondPortfolio {
 
         this.raycaster.setFromCamera(this.mouse, this.sceneManager.camera);
 
-        const intersects = this.raycaster.intersectObjects(this.diamond.getChildren());
+        const hovered = this.isLoaded ? this.sectionAt(this.raycaster) : null;
 
-        let hit = intersects.find(i => this.contentMap && this.contentMap[i.object.name]);
-        if (!hit) {
-            hit = intersects.find(i => i.object.name && i.object.name.startsWith('Face_'));
-        }
-
-        if (hit) {
+        if (hovered) {
             document.body.style.cursor = 'pointer';
 
-            if (this.hoveredObject !== hit.object) {
+            if (this.hoveredObject !== hovered.object) {
                 if (this.hoveredObject) Effects.hoverEffect(this.hoveredObject, false);
 
-                this.hoveredObject = hit.object;
+                this.hoveredObject = hovered.object;
                 Effects.hoverEffect(this.hoveredObject, true);
             }
         } else {
@@ -340,13 +320,22 @@ class DiamondPortfolio {
         this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
         this.raycaster.setFromCamera(this.mouse, this.sceneManager.camera);
-        const intersects = this.raycaster.intersectObjects(this.diamond.getChildren());
-
-        if (intersects.length > 0) {
-            this.handleDiamondClick(intersects[0].object, intersects[0].point);
+        const target = this.sectionAt(this.raycaster);
+        if (target) {
+            this.handleDiamondClick(target.object, target.point);
             return true;
         }
         return false;
+    }
+
+    // Front-most surface under the ray. A section facet opens its section; any
+    // other part of the stone opens the section facet nearest to that point.
+    sectionAt(raycaster) {
+        const hit = raycaster.intersectObjects(this.diamond.getChildren(), false)[0];
+        if (!hit) return null;
+        if (this.contentMap[hit.object.name]) return { object: hit.object, point: hit.point };
+        const nearest = this.diamond.nearestSection(hit.point);
+        return nearest ? { object: nearest, point: hit.point } : null;
     }
 
     onPointerDown(event) {
@@ -492,119 +481,156 @@ class DiamondPortfolio {
             if (this.background) {
                 // Jet keeps flying even with the menu open (stars stay calm while reading).
                 if (!this.isSplitView) this.background.update(deltaTime);
-                else this.background.updateJet(deltaTime);
+                else this.background.updateAmbient(deltaTime);
             }
         }
         this.sceneManager.controls.update();
         this.diamond.updateLabels(this.sceneManager.camera);
         this.sceneManager.render();
     }
+}
 
+let recaptchaPromise = null;
 
-    // reCAPTCHA is only fetched once someone heads for the form, so most
-    // visitors never download Google's script.
-    loadRecaptcha() {
-        if (this._recaptchaPromise) return this._recaptchaPromise;
-        this._recaptchaPromise = new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.id = 'recaptcha-script';
-            script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
-            script.async = true;
-            script.onload = () => window.grecaptcha.ready(() => resolve(window.grecaptcha));
-            script.onerror = () => {
-                this._recaptchaPromise = null;
-                reject(new Error('recaptcha'));
-            };
-            document.head.appendChild(script);
-        });
-        return this._recaptchaPromise;
-    }
-
-    // Bound once, at render time, so the form works however the visitor got
-    // to it (crystal face, menu, deep link or just scrolling down).
-    bindContactForm() {
-        const form = document.getElementById('contactForm');
-        if (!form) return;
-
-        const btn = form.querySelector('#sendBtn');
-        const status = form.querySelector('#formStatus');
-        const fields = {
-            name: form.querySelector('#formName'),
-            email: form.querySelector('#formEmail'),
-            message: form.querySelector('#formMessage'),
+// reCAPTCHA is only fetched once someone heads for the form, so most
+// visitors never download Google's script.
+function loadRecaptcha() {
+    if (recaptchaPromise) return recaptchaPromise;
+    recaptchaPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.id = 'recaptcha-script';
+        script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
+        script.async = true;
+        script.onload = () => window.grecaptcha.ready(() => resolve(window.grecaptcha));
+        script.onerror = () => {
+            recaptchaPromise = null;
+            reject(new Error('recaptcha'));
         };
-        const gotcha = form.querySelector('input[name="_gotcha"]');
+        document.head.appendChild(script);
+    });
+    return recaptchaPromise;
+}
 
-        const setStatus = (kind, text) => {
-            status.textContent = text;
-            status.dataset.kind = kind;
+// Bound once, at render time, so the form works however the visitor got
+// to it (crystal face, menu, deep link or just scrolling down).
+function bindContactForm() {
+    const form = document.getElementById('contactForm');
+    if (!form) return;
+
+    const btn = form.querySelector('#sendBtn');
+    const status = form.querySelector('#formStatus');
+    const fields = {
+        name: form.querySelector('#formName'),
+        email: form.querySelector('#formEmail'),
+        message: form.querySelector('#formMessage'),
+    };
+    const gotcha = form.querySelector('input[name="_gotcha"]');
+
+    const setStatus = (kind, text) => {
+        status.textContent = text;
+        status.dataset.kind = kind;
+    };
+
+    // Start fetching reCAPTCHA as soon as the visitor touches the form.
+    form.addEventListener('focusin', () => { loadRecaptcha().catch(() => {}); }, { once: true });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (gotcha && gotcha.value !== '') return;
+
+        const data = {
+            name: fields.name.value.trim(),
+            email: fields.email.value.trim(),
+            message: fields.message.value.trim(),
         };
+        for (const el of Object.values(fields)) el.removeAttribute('aria-invalid');
+        const missing = Object.keys(data).filter((k) => !data[k]);
+        if (missing.length) {
+            missing.forEach((k) => fields[k].setAttribute('aria-invalid', 'true'));
+            fields[missing[0]].focus();
+            setStatus('error', 'Fill in your name, email and message.');
+            return;
+        }
+        if (!fields.email.checkValidity()) {
+            fields.email.setAttribute('aria-invalid', 'true');
+            fields.email.focus();
+            setStatus('error', 'Enter a valid email address, like name@example.com.');
+            return;
+        }
 
-        // Start fetching reCAPTCHA as soon as the visitor touches the form.
-        form.addEventListener('focusin', () => { this.loadRecaptcha().catch(() => {}); }, { once: true });
+        btn.disabled = true;
+        btn.textContent = 'Sending…';
+        setStatus('', '');
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (gotcha && gotcha.value !== '') return;
-
-            const data = {
-                name: fields.name.value.trim(),
-                email: fields.email.value.trim(),
-                message: fields.message.value.trim(),
-            };
-            for (const el of Object.values(fields)) el.removeAttribute('aria-invalid');
-            const missing = Object.keys(data).filter((k) => !data[k]);
-            if (missing.length) {
-                missing.forEach((k) => fields[k].setAttribute('aria-invalid', 'true'));
-                fields[missing[0]].focus();
-                setStatus('error', 'Fill in your name, email and message.');
-                return;
-            }
-            if (!fields.email.checkValidity()) {
-                fields.email.setAttribute('aria-invalid', 'true');
-                fields.email.focus();
-                setStatus('error', 'Enter a valid email address, like name@example.com.');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = 'Sending…';
-            setStatus('', '');
-
+        try {
+            let grecaptcha;
             try {
-                let grecaptcha;
-                try {
-                    grecaptcha = await this.loadRecaptcha();
-                } catch {
-                    throw new Error('The spam check could not load. Check your connection, or email me directly.');
-                }
-                const token = await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'submit' });
-
-                let result;
-                try {
-                    const response = await fetch('./contact.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ ...data, recaptcha_token: token }),
-                    });
-                    result = await response.json();
-                } catch {
-                    throw new Error("Couldn't reach the server. Check your connection and try again, or email me directly.");
-                }
-
-                if (!result || !result.success) {
-                    throw new Error((result && result.message) || 'The message could not be sent. Try again, or email me directly.');
-                }
-                setStatus('success', "Message sent. I'll reply to the email address you entered.");
-                form.reset();
-            } catch (err) {
-                setStatus('error', err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Send message';
+                grecaptcha = await loadRecaptcha();
+            } catch {
+                throw new Error('The spam check could not load. Check your connection, or email me directly.');
             }
-        });
+            const token = await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'submit' });
+
+            let result;
+            try {
+                const response = await fetch('./contact.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...data, recaptcha_token: token }),
+                });
+                result = await response.json();
+            } catch {
+                throw new Error("Couldn't reach the server. Check your connection and try again, or email me directly.");
+            }
+
+            if (!result || !result.success) {
+                throw new Error((result && result.message) || 'The message could not be sent. Try again, or email me directly.');
+            }
+            setStatus('success', "Message sent. I'll reply to the email address you entered.");
+            form.reset();
+        } catch (err) {
+            setStatus('error', err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send message';
+        }
+    });
+}
+
+// three.js needs WebGL 2. Without it (old devices, GPU blocklists, some
+// privacy setups) show the content as an ordinary page instead of nothing.
+function hasWebGL2() {
+    try {
+        return !!(window.WebGL2RenderingContext && document.createElement('canvas').getContext('webgl2'));
+    } catch (e) {
+        return false;
     }
 }
 
-const app = new DiamondPortfolio();
+function startStaticPage() {
+    document.body.classList.add('no-webgl', 'is-reading', 'is-ready');
+    const preloader = document.getElementById('preloader');
+    if (preloader) preloader.remove();
+    const ui = new UI();
+    ui.setMenuCallback((id) => { ui.scrollToSection(id); ui.highlightItem(id); });
+    ui.renderOnePageContent(SECTIONS);
+    ui.openPanel();
+    ui.initLightbox();
+    bindContactForm();
+    const face = { about: 'Face_About', skills: 'Face_Experience', projects: 'Face_Projects', contact: 'Face_Contact' }[
+        (location.hash || '').slice(1).toLowerCase()];
+    if (face) setTimeout(() => ui.scrollToSection(face), 50);
+}
+
+if (hasWebGL2()) {
+    try {
+        new DiamondPortfolio();
+    } catch (e) {
+        console.error(e);
+        document.querySelector('canvas')?.remove();
+        startStaticPage();
+    }
+} else {
+    startStaticPage();
+}
+

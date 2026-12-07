@@ -158,7 +158,7 @@ export class Effects {
             })
 
             .to(diamond.diamondGroup.position, { x: 0, y: 0, z: 0, duration: 0.5, ease: "power3.inOut" })
-            .to(diamond.diamondGroup.scale, { x: 0.5, y: 0.5, z: 0.5, duration: 0.5, ease: "power3.inOut" }, "<")
+            .to(diamond.diamondGroup.scale, { x: diamond.baseScale, y: diamond.baseScale, z: diamond.baseScale, duration: 0.5, ease: "power3.inOut" }, "<")
             .to(diamond.energyRing.material, {
                 opacity: 0.3,
                 duration: 0.5,
@@ -171,33 +171,16 @@ export class Effects {
         return tl;
     }
 
+    // The section facet under the pointer lights up in the crystal's mint.
     static hoverEffect(object, isHovering) {
         if (!object || !object.material) return;
-
-        if (isHovering) {
-
-            gsap.to(object.material, {
-                emissiveIntensity: 4.0,
-                transmission: 0.0,
-                opacity: 1.0,
-                roughness: 0.2,
-                duration: 0.05,
-                overwrite: true
-            });
-        }
-        else {
-            // Restore whatever the material was born with — lite mode has no
-            // transmission, desktop keeps its glassy 1.0.
-            const ud = object.material.userData || {};
-            gsap.to(object.material, {
-                emissiveIntensity: 0,
-                transmission: ud.baseTransmission !== undefined ? ud.baseTransmission : 1.0,
-                opacity: ud.baseOpacity !== undefined ? ud.baseOpacity : 1.0,
-                roughness: ud.baseRoughness !== undefined ? ud.baseRoughness : 0.02,
-                duration: 0.5,
-                overwrite: true
-            });
-        }
+        const base = (object.material.userData && object.material.userData.baseEmissive) || 0;
+        gsap.to(object.material, {
+            emissiveIntensity: isHovering ? 0.6 : base,
+            duration: isHovering ? 0.15 : 0.5,
+            ease: 'power2.out',
+            overwrite: true
+        });
     }
 
     static warmUp(scene) {

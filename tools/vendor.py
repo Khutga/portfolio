@@ -1,4 +1,4 @@
-"""Mirror the exact ES-module trees the site needs into ./vendor so the site no
+"""Mirror the exact ES-module trees the site needs into ./lib so the site no
 longer depends on unpkg/esm.sh at runtime. Relative imports are followed
 recursively; bare specifiers ('three') are left alone and resolved by the
 import map in index.html."""
@@ -21,20 +21,15 @@ SPEC = re.compile(r"""(?:from|import)\s*['"]([^'"]+)['"]""")
 JOBS = [
     ('https://unpkg.com/three@0.172.0/', 'lib/three/', [
         'build/three.module.js',
-        'examples/jsm/loaders/GLTFLoader.js',
-        'examples/jsm/loaders/DRACOLoader.js',
         'examples/jsm/controls/OrbitControls.js',
         'examples/jsm/environments/RoomEnvironment.js',
     ]),
     ('https://unpkg.com/gsap@3.15.1/', 'lib/gsap/', ['index.js']),
 ]
 
-BINARIES = [
-    ('https://unpkg.com/three@0.172.0/examples/jsm/libs/draco/gltf/draco_decoder.wasm',
-     'lib/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm'),
-    ('https://unpkg.com/three@0.172.0/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js',
-     'lib/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js'),
-]
+# No binaries needed: the crystal is generated in code, so there is no
+# GLTF/Draco decoder to vendor any more.
+BINARIES = []
 
 for base, outroot, seeds in JOBS:
     queue = list(seeds)
@@ -70,7 +65,7 @@ for url, dest in BINARIES:
     print(f'{len(data)//1024:>5} KB  {dest}')
 
 total = 0
-for root, _, files in os.walk('vendor'):
+for root, _, files in os.walk('lib'):
     for fn in files:
         total += os.path.getsize(os.path.join(root, fn))
-print(f'TOTAL vendor: {total/1048576:.2f} MB')
+print(f'TOTAL lib: {total/1048576:.2f} MB')
