@@ -1,118 +1,111 @@
-// To add a project, add an entry here. `screens` are names under
-// assets/screens/ (made by tools/screens.py: plain phone screens, 3:5, no
-// marketing art). `links` is optional: [{ label: 'Google Play', href: 'https://…' }]
+// To add a project, add an entry here and give it a cover: add it to
+// tools/covers/cover.js (screens come from tools/screens.py), then run
+// `python tools/covers/build.py <id>`. The id is the slug of the title.
+// `links`: [{ label: 'Google Play', href: 'https://…' }, …]
+const PLAY = 'https://play.google.com/store/apps/details?id=';
+
 const projects = [
+    {
+        title: 'Ramazan Modu',
+        kind: 'Prayer times, iftar and sahur app',
+        text: 'Finds your location and shows Diyanet-compliant prayer times, counts down to sahur and iftar to the second, sends an adhan reminder for each prayer, and brings the Quran and daily verses.',
+        tags: ['Prayer times', 'Iftar & sahur countdown', 'Adhan alerts', 'Quran', 'Daily verses'],
+        links: [
+            { label: 'Google Play', href: `${PLAY}com.codefellas.ramazan` },
+            { label: 'App Store', href: 'https://apps.apple.com/us/app/ramazan-modu/id6761406852' },
+        ],
+    },
+    {
+        title: 'GuitarScales',
+        kind: 'Toolkit for guitarists',
+        text: 'Everything a guitarist practises with, in one app: a scale library on the fretboard (major, minor, pentatonic, blues and more), a chord dictionary, chord progressions, a metronome and a tuner.',
+        tags: ['Scale library', 'Chord dictionary', 'Progressions', 'Metronome', 'Tuner'],
+        links: [
+            { label: 'Google Play', href: `${PLAY}com.codefellas.gitar` },
+            { label: 'App Store', href: 'https://apps.apple.com/us/app/guitarscales/id6761441081' },
+        ],
+    },
+    {
+        title: 'Student MultiTool',
+        kind: 'All-in-one app for students',
+        text: 'A grade calculator, exam and homework tracker with reminders, colour-coded notes, QR and barcode scanning with automatic APA citations, OCR to searchable PDF and an AI math solver, in one app.',
+        tags: ['Grade calculator', 'Exam tracker', 'OCR', 'Barcode & ISBN', 'AI math solver'],
+        links: [
+            { label: 'Google Play', href: `${PLAY}com.codefellas.studentmultitool` },
+        ],
+    },
     {
         title: 'CFD Insurance',
         kind: 'Insurance platform with customer and admin apps',
         text: 'Customers manage their policies, report claims and follow each claim until it is settled. Staff work from an admin panel for accounts and reporting.',
         tags: ['Secure sign-in', 'Admin panel', 'Reporting', 'Real-time updates', 'Notifications'],
-        screens: [
-            ['cfd-1', 'Home screen with policy shortcuts'],
-            ['cfd-2', 'Campaign details'],
-            ['cfd-3', 'My policies'],
-        ],
     },
     {
         title: 'Taxymaxy',
         kind: 'Ride hailing: driver, customer and admin apps',
         text: 'Three connected apps with live location tracking and route planning through map services, plus in-app chat and payments.',
         tags: ['Map services', 'Route planning', 'Secure chat', 'Payments', 'Geolocation'],
-        screens: [
-            ['taxymaxy-1', 'Choosing a destination'],
-            ['taxymaxy-2', 'Route on the map with vehicle types'],
-            ['taxymaxy-3', 'Trip history'],
-        ],
-    },
-    {
-        title: 'Streaming app',
-        kind: 'Video streaming with subscriptions',
-        text: 'Video playback with quality controls and caching for uninterrupted viewing, together with subscription management and in-app purchases.',
-        tags: ['Video player SDK', 'Subscriptions', 'In-app purchases', 'Buffering', 'Caching'],
-        screens: [
-            ['streaming-1', 'Sign in'],
-            ['streaming-2', 'Discover feed'],
-            ['streaming-3', 'Messages'],
-        ],
-    },
-    {
-        title: 'Ramadan & Prayer Times',
-        kind: 'Prayer times, Qibla and Quran app',
-        text: 'Location-based prayer times with six calculation methods (Diyanet, ISNA, MWL, Egypt, Umm al-Qura, Jafari), a Qibla finder, the full Quran with Turkish translation and audio, daily verses, prayer guides, a sahur alarm and personal notes.',
-        tags: ['Qibla finder', 'Quran with audio', 'Calculation methods', 'Sahur alarm', 'Notifications'],
-        screens: [
-            ['ramadan-1', 'Countdown to sahur and iftar'],
-            ['ramadan-2', 'Verse of the day'],
-            ['ramadan-3', 'Prayer times with notifications'],
-        ],
-    },
-    {
-        title: 'UniTools',
-        kind: 'Toolkit for university students',
-        text: 'More than 20 tools in one app: OCR and barcode scanning, images to searchable PDF, an AI math solver, GPA calculator, exam tracker, Pomodoro timer, audio recorder, quick notes and ready-made email templates. Available in six languages.',
-        tags: ['OCR', 'AI math solver', 'GPA calculator', 'PDF tools', '6 languages'],
-        screens: [],
-    },
-    {
-        title: 'Guitar Companion',
-        kind: 'Guitar learning app',
-        text: 'A scale explorer, chord library, chord progressions, metronome and tuner. Covers 18 scales and 82 chords, with a left-handed mode.',
-        tags: ['Fretboard visualizer', 'Chord library', 'Metronome', 'Tuner'],
-        screens: [
-            ['guitar-1', 'Scale explorer'],
-            ['guitar-2', 'Chord library'],
-            ['guitar-3', 'Chord progressions'],
-            ['guitar-4', 'Metronome'],
-            ['guitar-5', 'Settings'],
-        ],
     },
     {
         title: 'Macro Dashboard',
         kind: 'Macroeconomic data analysis',
         text: 'Pulls data from central bank APIs into a Python FastAPI backend and presents it in a Flutter app with econometric charting tools.',
         tags: ['FastAPI', 'Python', 'Central bank APIs', 'Econometric charts', 'Flutter'],
-        screens: [
-            ['macro-1', 'Country comparison'],
-            ['macro-2', 'Econometric analysis'],
-            ['macro-3', 'Compare and analyse series'],
-            ['macro-4', 'Country comparison chart'],
-            ['macro-5', 'Environmental indicators'],
-            ['macro-6', 'Economics glossary'],
-            ['macro-7', 'Interest rate chart'],
-            ['macro-8', 'Sustainability summary'],
-        ],
+    },
+    {
+        title: 'Streaming app',
+        kind: 'Video streaming with subscriptions',
+        text: 'Video playback with quality controls and caching for uninterrupted viewing, together with subscription management and in-app purchases.',
+        tags: ['Video player SDK', 'Subscriptions', 'In-app purchases', 'Caching'],
     },
 ];
 
-// "Ramadan & Prayer Times" -> "ramadan-and-prayer-times" (the app wall links here).
+// "Student MultiTool" -> "student-multitool" (cover files and the app wall's
+// links use it). The cover already shows the name and icon, so the card's
+// heading is for screen readers and search engines only.
 const slug = (title) => title.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-const media = (p) => {
-    if (!p.screens.length) return '';
-    const imgs = p.screens.map(([name, alt]) =>
-        `<img src="assets/screens/${name}.webp" alt="${p.title}: ${alt}" class="project-img" width="216" height="360" tabindex="0" role="button" aria-label="Enlarge: ${alt}" draggable="false" loading="lazy" decoding="async">`
-    ).join('');
-    return `<div class="project-gallery project-media" tabindex="0" aria-label="${p.title} screens, scroll sideways">${imgs}</div>`;
+const card = (p) => {
+    const id = slug(p.title);
+    const links = p.links && p.links.length
+        ? `<p class="project-links">${p.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`).join('')}</p>`
+        : '';
+    return `
+            <article class="project-card" id="project-${id}">
+                <div class="project-media">
+                    <img class="project-img project-cover"
+                        src="assets/covers/${id}-1200.webp"
+                        srcset="assets/covers/${id}-1200.webp 1200w, assets/covers/${id}.webp 2400w"
+                        sizes="(max-width: 768px) 86vw, 560px"
+                        data-full="assets/covers/${id}.webp"
+                        width="1200" height="750" alt="${p.title}: app screens"
+                        tabindex="0" role="button" aria-label="Enlarge the ${p.title} cover"
+                        draggable="false" loading="lazy" decoding="async">
+                </div>
+                <div class="project-body">
+                    <h3 class="project-title visually-hidden">${p.title}</h3>
+                    <p class="project-kind">${p.kind}</p>
+                    <p class="project-text">${p.text}</p>
+                    <ul class="tags">${p.tags.map((t) => `<li>${t}</li>`).join('')}</ul>
+                    ${links}
+                </div>
+            </article>`;
 };
 
 export const Projects = {
     header: 'Projects',
     body: `
-        <h2 class="section-title">Projects</h2>
-        <p class="lede">Apps I've designed and built, from the first screen to the server behind it. Select a screen to enlarge it.</p>
+        <div class="rail-head">
+            <h2 class="section-title">Projects</h2>
+            <div class="rail-controls">
+                <button type="button" class="rail-btn" data-dir="-1" aria-label="Previous projects">&#8249;</button>
+                <button type="button" class="rail-btn" data-dir="1" aria-label="Next projects">&#8250;</button>
+            </div>
+        </div>
+        <p class="lede">Apps I've designed and built, from the first screen to the server behind it. The first three are live in the stores.</p>
 
-        <div class="project-list">
-            ${projects.map((p) => `
-            <article class="project" id="project-${slug(p.title)}">
-                <div class="project-text">
-                    <h3 class="project-title">${p.title}</h3>
-                    <p class="project-kind">${p.kind}</p>
-                    <p>${p.text}</p>
-                    <ul class="tags">${p.tags.map((t) => `<li>${t}</li>`).join('')}</ul>
-                    ${p.links && p.links.length ? `<p class="project-links">${p.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`).join('')}</p>` : ''}
-                </div>
-                ${media(p)}
-            </article>`).join('')}
+        <div class="project-rail" tabindex="0" aria-label="Projects, scroll sideways">
+            ${projects.map(card).join('')}
         </div>
     `
 };

@@ -10,6 +10,7 @@ export class UI {
         this.render(sections);
         this.watchSections();
         this.initLightbox();
+        this.initRails();
 
         // Hide images that fail to load instead of showing a broken icon.
         document.addEventListener('error', (e) => {
@@ -50,6 +51,34 @@ export class UI {
         this.wrapper.querySelectorAll('.onepage-section').forEach((s) => io.observe(s));
     }
 
+    // Arrow buttons next to the Projects heading scroll the row one card at a
+    // time, and grey out at either end.
+    initRails() {
+        for (const rail of document.querySelectorAll('.project-rail')) {
+            const section = rail.closest('.onepage-section');
+            const buttons = section ? Array.from(section.querySelectorAll('.rail-btn')) : [];
+            if (!buttons.length) continue;
+            const step = () => {
+                const card = rail.querySelector('.project-card');
+                const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
+                return card ? card.getBoundingClientRect().width + gap : rail.clientWidth * 0.8;
+            };
+            const update = () => {
+                const max = rail.scrollWidth - rail.clientWidth - 2;
+                for (const b of buttons) b.disabled = b.dataset.dir === '-1' ? rail.scrollLeft <= 2 : rail.scrollLeft >= max;
+            };
+            for (const b of buttons) {
+                b.addEventListener('click', () => {
+                    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    rail.scrollBy({ left: Number(b.dataset.dir) * step(), behavior: smooth ? 'smooth' : 'auto' });
+                });
+            }
+            rail.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+            window.addEventListener('resize', update);
+            update();
+        }
+    }
+
     initLightbox() {
         const lightbox = document.getElementById('image-lightbox');
         if (!lightbox || !this.wrapper) return;
@@ -73,10 +102,12 @@ export class UI {
 
         const open = (target) => {
             const group = target.closest('.project-media');
+            // data-full: the large version (covers are shown at 1200 px in the page).
+            const srcOf = (el) => el.dataset.full || el.currentSrc || el.src;
             images = Array.from((group || target.parentElement).querySelectorAll('.project-img'))
-                .map((el) => ({ src: el.currentSrc || el.src, alt: el.alt }));
+                .map((el) => ({ src: srcOf(el), alt: el.alt }));
             returnFocus = target;
-            show(Math.max(0, images.findIndex((im) => im.alt === target.alt && im.src === (target.currentSrc || target.src))));
+            show(Math.max(0, images.findIndex((im) => im.alt === target.alt && im.src === srcOf(target))));
             document.documentElement.classList.add('lightbox-open');
             gsap.set(lightbox, { display: 'flex', opacity: 0 });
             gsap.to(lightbox, { opacity: 1, duration: 0.25 });

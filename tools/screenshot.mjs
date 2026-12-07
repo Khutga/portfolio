@@ -2,7 +2,8 @@
 //
 //   node tools/screenshot.mjs <url> <out.png|out.jpg> [width=1440] [height=900] [waitMs=8000]
 //
-// Optional: EVAL="js expression" runs in the page just before the capture.
+// Optional: EVAL="js expression" runs in the page just before the capture;
+// DPR=2 captures at twice the pixel density (e.g. 1200x750 -> 2400x1500).
 // The social preview image (assets/og.jpg) is made with:
 //   python -m http.server 8765          (in the repo root, separate terminal)
 //   node tools/screenshot.mjs http://127.0.0.1:8765/ assets/og.jpg 1200 630 12000
@@ -56,7 +57,7 @@ const send = (method, params = {}) => new Promise((r) => {
 });
 
 await send('Runtime.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: 1, mobile: +w < 768 });
+await send('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: +(process.env.DPR || 1), mobile: +w < 768 });
 await send('Page.navigate', { url });
 await sleep(+wait);
 if (process.env.EVAL) {

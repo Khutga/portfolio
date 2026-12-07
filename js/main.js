@@ -104,7 +104,7 @@ class Scene3D {
             if (!target) return;
             if (target.crystal) this.crystal.pulse();
             else document.getElementById(`project-${target.card.userData.project}`)
-                ?.scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start' });
+                ?.scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start', inline: 'start' });
         });
     }
 
