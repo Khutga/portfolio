@@ -18,7 +18,7 @@ const STACK = [
     ['AI and automation', [
         ['claude.svg', 'Claude'], ['openrouter.svg', 'OpenRouter'], ['openai.svg', 'Whisper'],
         [null, 'OCR'], [null, 'Document automation'], ['chrome.svg', 'Chrome extensions'],
-        ['whatsapp.svg', 'WhatsApp automation'], ['twilio.svg', 'Twilio'],
+        ['whatsapp.svg', 'WhatsApp automation'], ['twilio.svg', 'Twilio'], ['telegram.svg', 'Telegram automation'],
     ]],
     ['Data and cloud', [
         ['postgresql.svg', 'PostgreSQL'], ['mysql.svg', 'MySQL'], ['firebase.svg', 'Firebase'],

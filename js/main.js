@@ -10,9 +10,6 @@ import { Skills } from './Skills.js';
 import { Projects } from './Projects.js';
 import { Contact } from './Contact.js';
 
-// reCAPTCHA v3 site key (public by design; the secret lives in config.php).
-const RECAPTCHA_SITE_KEY = '6LdYPVosAAAAABR9SpfZdem6jkRJwESVBEgft29w';
-
 const SECTIONS = [
     { id: 'about', content: About },
     { id: 'skills', content: Skills },
@@ -184,113 +181,6 @@ class Scene3D {
     };
 }
 
-let recaptchaPromise = null;
-
-// reCAPTCHA is only fetched once someone heads for the form, so most
-// visitors never download Google's script.
-function loadRecaptcha() {
-    if (recaptchaPromise) return recaptchaPromise;
-    recaptchaPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.id = 'recaptcha-script';
-        script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
-        script.async = true;
-        script.onload = () => window.grecaptcha.ready(() => resolve(window.grecaptcha));
-        script.onerror = () => {
-            recaptchaPromise = null;
-            reject(new Error('recaptcha'));
-        };
-        document.head.appendChild(script);
-    });
-    return recaptchaPromise;
-}
-
-// Bound once, at render time, so the form works however the visitor got
-// to it (crystal face, menu, deep link or just scrolling down).
-function bindContactForm() {
-    const form = document.getElementById('contactForm');
-    if (!form) return;
-
-    const btn = form.querySelector('#sendBtn');
-    const status = form.querySelector('#formStatus');
-    const fields = {
-        name: form.querySelector('#formName'),
-        email: form.querySelector('#formEmail'),
-        message: form.querySelector('#formMessage'),
-    };
-    const gotcha = form.querySelector('input[name="_gotcha"]');
-
-    const setStatus = (kind, text) => {
-        status.textContent = text;
-        status.dataset.kind = kind;
-    };
-
-    // Start fetching reCAPTCHA as soon as the visitor touches the form.
-    form.addEventListener('focusin', () => { loadRecaptcha().catch(() => {}); }, { once: true });
-
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (gotcha && gotcha.value !== '') return;
-
-        const data = {
-            name: fields.name.value.trim(),
-            email: fields.email.value.trim(),
-            message: fields.message.value.trim(),
-        };
-        for (const el of Object.values(fields)) el.removeAttribute('aria-invalid');
-        const missing = Object.keys(data).filter((k) => !data[k]);
-        if (missing.length) {
-            missing.forEach((k) => fields[k].setAttribute('aria-invalid', 'true'));
-            fields[missing[0]].focus();
-            setStatus('error', 'Fill in your name, email and message.');
-            return;
-        }
-        if (!fields.email.checkValidity()) {
-            fields.email.setAttribute('aria-invalid', 'true');
-            fields.email.focus();
-            setStatus('error', 'Enter a valid email address, like name@example.com.');
-            return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = 'Sending…';
-        setStatus('', '');
-
-        try {
-            let grecaptcha;
-            try {
-                grecaptcha = await loadRecaptcha();
-            } catch {
-                throw new Error('The spam check could not load. Check your connection, or email me directly.');
-            }
-            const token = await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'submit' });
-
-            let result;
-            try {
-                const response = await fetch('./contact.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...data, recaptcha_token: token }),
-                });
-                result = await response.json();
-            } catch {
-                throw new Error("Couldn't reach the server. Check your connection and try again, or email me directly.");
-            }
-
-            if (!result || !result.success) {
-                throw new Error((result && result.message) || 'The message could not be sent. Try again, or email me directly.');
-            }
-            setStatus('success', "Message sent. I'll reply to the email address you entered.");
-            form.reset();
-        } catch (err) {
-            setStatus('error', err.message);
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Send message';
-        }
-    });
-}
-
 // three.js needs WebGL 2. Without it (old devices, GPU blocklists, some
 // privacy setups) the page simply runs without the 3D layer.
 function hasWebGL2() {
@@ -316,7 +206,6 @@ function revealPage(scene) {
 async function start() {
     document.body.classList.add('has-intro');
     new UI(SECTIONS);
-    bindContactForm();
 
     // The compact section menu appears once the opening screen is scrolled past.
     // The opening text fades as the stone glides across it.

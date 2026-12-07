@@ -745,170 +745,41 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
     text-decoration-color: var(--mint);
 }
 
-.channel-list {
-    max-width: 640px;
-}
-
-.channel-list li {
+/* LinkedIn, GitHub, Instagram: one row of matching buttons. */
+.social-links {
     display: flex;
-    align-items: baseline;
     flex-wrap: wrap;
-    gap: 4px 16px;
-    padding: 14px 0;
-    border-top: 1px solid var(--line);
+    gap: 10px;
 }
 
-.channel-list li:last-child {
-    border-bottom: 1px solid var(--line);
-}
-
-.channel-list a {
-    min-width: 110px;
-    font-family: var(--font-display);
+.social-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px 11px 15px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
     font-weight: 500;
-    font-size: 1.125rem;
+    font-size: 1rem;
     color: var(--ink);
     text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease;
 }
 
-.channel-list a:hover {
+.social-links a:hover {
+    border-color: var(--mint);
     color: var(--mint);
 }
 
-.channel-list span {
-    font-size: 0.9375rem;
-    color: var(--ink-3);
+.social-links img {
+    width: 20px;
+    height: 20px;
 }
 
 .content-wrapper .location {
     margin-top: 20px;
     font-size: 0.9375rem;
     color: var(--ink-3);
-}
-
-.contact-form {
-    max-width: 640px;
-}
-
-.honeypot {
-    position: absolute !important;
-    left: -9999px;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-}
-
-.field-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.field {
-    margin-bottom: 18px;
-}
-
-.field label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: var(--ink);
-}
-
-.field input,
-.field textarea {
-    display: block;
-    width: 100%;
-    padding: 12px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1rem;
-    line-height: 1.5;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.field textarea {
-    min-height: 140px;
-    resize: vertical;
-}
-
-.field input:focus,
-.field textarea:focus {
-    outline: none;
-    border-color: var(--mint);
-    box-shadow: 0 0 0 3px var(--mint-soft);
-}
-
-.field [aria-invalid="true"] {
-    border-color: var(--error);
-}
-
-.form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 20px;
-    margin-top: 4px;
-}
-
-.send-btn {
-    padding: 14px 30px;
-    border: 0;
-    background: var(--mint);
-    color: var(--void);
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 1rem;
-    cursor: pointer;
-    clip-path: var(--chamfer-sm);
-    transition: background-color 0.2s ease, opacity 0.2s ease;
-}
-
-.send-btn:hover {
-    background: #b4fbef;
-}
-
-.send-btn:disabled {
-    opacity: 0.6;
-    cursor: progress;
-}
-
-.send-btn:focus-visible {
-    outline-offset: 4px;
-    clip-path: none;
-}
-
-.content-wrapper .form-status {
-    flex: 1 1 240px;
-    margin: 0;
-    font-size: 0.9375rem;
-}
-
-.form-status[data-kind="error"] {
-    color: var(--error);
-}
-
-.form-status[data-kind="success"] {
-    color: var(--mint);
-}
-
-.content-wrapper .recaptcha-note {
-    margin-top: 20px;
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-}
-
-.recaptcha-note a {
-    color: var(--ink-2);
-}
-
-/* Hidden badge is allowed because the attribution text is shown under the form. */
-.grecaptcha-badge {
-    visibility: hidden;
 }
 
 /* ==========================================================================
@@ -1242,6 +1113,21 @@ body.is-scrolled .site-nav {
         display: none;
     }
 
+    .social-links {
+        gap: 6px;
+    }
+
+    .social-links a {
+        gap: 8px;
+        padding: 9px 13px 9px 11px;
+        font-size: 0.9375rem;
+    }
+
+    .social-links img {
+        width: 18px;
+        height: 18px;
+    }
+
     .project-rail {
         gap: 14px;
         margin-top: 24px;
@@ -1250,15 +1136,6 @@ body.is-scrolled .site-nav {
 
     .project-body {
         padding: 18px 18px 20px;
-    }
-
-    .field-row {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-    }
-
-    .send-btn {
-        width: 100%;
     }
 
     .lightbox-nav {
