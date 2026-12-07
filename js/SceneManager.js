@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { isLiteMode } from './device.js';
 
-// Fixed, full-screen WebGL canvas behind the page. The camera never moves;
-// the crystal itself turns and travels as the page scrolls.
+// Fixed, full-screen WebGL canvas behind the opening screen. The camera
+// never moves: a long, narrow lens (35°) so the big type isn't distorted.
 export class SceneManager {
     constructor() {
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        this.camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 2000);
         this.isLite = isLiteMode();
 
         const isMobile = window.innerWidth < 768;
@@ -26,7 +26,10 @@ export class SceneManager {
         this.renderer.domElement.setAttribute('aria-hidden', 'true');
         document.body.prepend(this.renderer.domElement);
 
-        this.camera.position.z = isMobile ? 4.5 : 2.5;
+        this.camera.position.z = 6;
+        // The glass re-renders the scene behind it; at lower resolution on
+        // phones that costs little and still looks sharp through the facets.
+        this.renderer.transmissionResolutionScale = this.isLite ? 0.6 : 1;
 
         const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
         this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment()).texture;
@@ -59,16 +62,14 @@ export class SceneManager {
         this._lastH = h;
 
         this.camera.aspect = w / h;
-        this.camera.position.z = w < 768 ? 4.5 : 2.5;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
     }
 
-    // World-space x at depth `z` that sits at screen-space x `ndcX` (-1..1).
-    worldXAt(ndcX, z = 0) {
-        const depth = this.camera.position.z - z;
-        const halfWidth = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * depth * this.camera.aspect;
-        return ndcX * halfWidth;
+    // Half the visible width and height of the view at depth z.
+    halfSizeAt(z = 0) {
+        const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * (this.camera.position.z - z);
+        return { w: halfH * this.camera.aspect, h: halfH };
     }
 
     render() {

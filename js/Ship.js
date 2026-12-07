@@ -2,15 +2,15 @@ import * as THREE from 'three';
 
 // An original ship, cut like the crystal: a hexagonal hull that tapers to a
 // blade nose, a raised spine, two engine pods and a fin, in dark metal with
-// fine mint edges. It orbits the stone on a tilted path, passing in front of
-// and behind the glass, and its engine trail draws the ring around it.
+// fine mint edges. Every so often it crosses the sky far behind the name, and
+// when it passes behind the crystal you see it bent through the glass.
 
 const LENGTH = 9;            // model units, nose at +z
-const SIZE = 0.045;          // model units -> world units at the stone's resting size
-const ORBIT_RADIUS = 0.92;   // in units of the stone's resting size (girdle = 1)
-const ORBIT_SECONDS = 16;    // one lap
-const TRAIL_POINTS = 90;
-const TRAIL_ARC = Math.PI * 1.3; // how much of the orbit the glowing trail covers
+const SIZE = 0.06;           // model units -> world units
+const PASS_SECONDS = 26;     // one crossing
+const PAUSE_SECONDS = 14;    // empty sky between crossings
+const TRAIL_POINTS = 40;
+const TRAIL_LENGTH = 3.2;    // world units
 
 const hullMaterial = () => new THREE.MeshStandardMaterial({
     color: 0x1b212c,
@@ -58,25 +58,26 @@ export class Ship {
         this.group.add(this.model);
         this.engines = [];
         this.trails = [];
-        this.angle = Math.random() * Math.PI * 2;
         this.flicker = 0;
+        this.clock = PASS_SECONDS * 0.35; // start partway into the first pass
+        this.from = new THREE.Vector3();
+        this.to = new THREE.Vector3();
+        this.dir = new THREE.Vector3();
+        this._pos = new THREE.Vector3();
+        this._p = new THREE.Vector3();
 
         this.build();
-        // Tilted orbit plane, so the ship dips behind the stone and rises in front.
-        this.orbitTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.26, 0, -0.14));
-        this._pos = new THREE.Vector3();
-        this._next = new THREE.Vector3();
-        this._emit = new THREE.Vector3();
-        this._center = new THREE.Vector3();
-
+        this.model.scale.setScalar(SIZE);
         if (trails) this.createTrails();
         scene.add(this.group);
     }
 
-    orbitPoint(angle, center, size, out) {
-        const r = ORBIT_RADIUS * size;
-        out.set(Math.cos(angle) * r, 0, -Math.sin(angle) * r).applyQuaternion(this.orbitTilt);
-        return out.add(center);
+    // The crossing: from just off the left edge to just off the right, at
+    // depth z, high in the frame, with a slight descent.
+    setPath(halfWidth, y, z) {
+        this.from.set(-halfWidth - 1.5, y + 0.35, z);
+        this.to.set(halfWidth + 1.5, y - 0.35, z);
+        this.dir.subVectors(this.to, this.from).normalize();
     }
 
     build() {
@@ -132,7 +133,7 @@ export class Ship {
             geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
             geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
             const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
-                vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, depthWrite: false
+                vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.7, depthWrite: false
             }));
             line.frustumCulled = false;
             this.scene.add(line);
@@ -140,31 +141,31 @@ export class Ship {
         }
     }
 
-    // `center` and `size` follow the stone: it moves and shrinks as the page scrolls.
-    update(dt, center, size) {
-        this.angle += (dt / ORBIT_SECONDS) * Math.PI * 2;
-        this.orbitPoint(this.angle, center, size, this._pos);
-        this.orbitPoint(this.angle + 0.05, center, size, this._next);
+    update(dt) {
+        this.clock = (this.clock + dt) % (PASS_SECONDS + PAUSE_SECONDS);
+        const t = this.clock / PASS_SECONDS;
+        const flying = t <= 1;
+        this.group.visible = flying;
+        for (const tr of this.trails) tr.line.visible = flying;
+        if (!flying) return;
+
+        this._pos.lerpVectors(this.from, this.to, t);
         this.group.position.copy(this._pos);
-        this.group.lookAt(this._next);
-        this.model.scale.setScalar(SIZE * size);
-        // Bank into the turn, towards the stone.
-        this.model.rotation.z = -0.35;
+        this.group.lookAt(this._p.copy(this._pos).add(this.dir));
+        this.model.rotation.z = Math.sin(t * Math.PI) * 0.18;
 
         this.flicker += dt * 18;
         const f = 0.78 + Math.sin(this.flicker) * 0.12;
         for (const e of this.engines) e.material.opacity = f;
 
-        // The trail is drawn along the orbit itself (not from past positions),
-        // so it stays a smooth arc at any frame rate and while the page scrolls.
-        const lag = 0.32 / ORBIT_RADIUS; // start just behind the engines
-        for (const t of this.trails) {
-            const p = t.positions;
+        // Trail straight back along the flight line (smooth at any frame rate).
+        const back = LENGTH * 0.47 * SIZE;
+        for (const tr of this.trails) {
             for (let i = 0; i < TRAIL_POINTS; i++) {
-                const k = 1 - i / (TRAIL_POINTS - 1); // 1 at the tail, 0 at the head
-                this.orbitPoint(this.angle - lag - k * TRAIL_ARC, center, size, this._emit).toArray(p, i * 3);
+                const k = 1 - i / (TRAIL_POINTS - 1); // 1 at the tail
+                this._p.copy(this._pos).addScaledVector(this.dir, -(back + k * TRAIL_LENGTH)).toArray(tr.positions, i * 3);
             }
-            t.line.geometry.attributes.position.needsUpdate = true;
+            tr.line.geometry.attributes.position.needsUpdate = true;
         }
     }
 }

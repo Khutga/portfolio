@@ -178,6 +178,17 @@ a {
     text-shadow: 0 2px 24px rgba(5, 6, 10, 0.8);
 }
 
+/* With WebGL the name is drawn inside the scene (so the crystal can bend it);
+   the heading stays in the page for screen readers and search engines. */
+.has-webgl .hero-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 .hero-role {
     margin: 0;
     max-width: 40ch;
@@ -255,22 +266,21 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
 #content {
     position: relative;
     z-index: 2;
-    margin-left: 20vw;
     min-height: 100vh;
-    background: rgba(9, 11, 17, 0.93);
-    /* The one multi-colour accent: a thin spectrum, like light split by the stone. */
-    border-left: 2px solid transparent;
-    border-image: var(--spectrum) 1;
-    box-shadow: -30px 0 60px rgba(0, 0, 0, 0.45);
+    background: #090b11;
+    /* The one multi-colour accent: a thin spectrum, like light split by the crystal. */
+    border-top: 2px solid transparent;
+    border-image: linear-gradient(90deg, #7ff5e1 0%, #a99bff 55%, #ffc78a 100%) 1;
 }
 
 .content-wrapper {
-    max-width: 1040px;
-    padding: 112px clamp(24px, 5vw, 80px) 120px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 136px clamp(24px, 5vw, 80px) 120px;
 }
 
 .onepage-section {
-    scroll-margin-top: 32px;
+    scroll-margin-top: 88px;
 }
 
 .onepage-section + .onepage-section {
@@ -282,7 +292,8 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px 32px;
-    max-width: 1040px;
+    max-width: 1120px;
+    margin: 0 auto;
     padding: 28px clamp(24px, 5vw, 80px) 40px;
     border-top: 1px solid var(--line);
     font-size: 0.875rem;
@@ -791,22 +802,29 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
 }
 
 /* ==========================================================================
-   Section menu: appears once the opening screen is scrolled past
+   Top bar: appears once the opening screen is scrolled past
    ========================================================================== */
 
 .site-nav {
     position: fixed;
-    top: 40px;
-    left: 40px;
+    top: 0;
+    left: 0;
+    right: 0;
     z-index: 5;
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    height: 64px;
+    padding: 0 clamp(24px, 4vw, 56px);
+    background: rgba(9, 11, 17, 0.9);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-8px);
-    transition: opacity 0.4s ease, transform 0.4s var(--ease-out), visibility 0.4s;
+    transform: translateY(-100%);
+    transition: opacity 0.35s ease, transform 0.45s var(--ease-out), visibility 0.45s;
 }
 
 body.is-scrolled .site-nav {
@@ -825,40 +843,25 @@ body.is-scrolled .site-nav {
 
 .site-nav-links {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    gap: 4px;
 }
 
 .site-nav-links a {
-    position: relative;
-    padding: 6px 0 6px 20px;
+    padding: 21px 14px;
     font-weight: 500;
-    font-size: 1rem;
+    font-size: 0.9875rem;
     color: var(--ink-2);
     text-decoration: none;
-    transition: color 0.2s ease;
+    transition: color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.site-nav-links a::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    border: 1px solid var(--line-strong);
-    transform: translateY(-50%) rotate(45deg);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.site-nav-links a:hover,
-.site-nav-links a[aria-current] {
+.site-nav-links a:hover {
     color: var(--ink);
 }
 
-.site-nav-links a[aria-current]::before {
-    background: var(--mint);
-    border-color: var(--mint);
+.site-nav-links a[aria-current] {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--mint);
 }
 
 /* ==========================================================================
@@ -1057,16 +1060,6 @@ body.is-scrolled .site-nav {
         display: none;
     }
 
-    /* Full-width and opaque on phones: the scene stops drawing once covered. */
-    #content {
-        margin-left: 0;
-        background: #090b11;
-        border-left: 0;
-        border-top: 2px solid transparent;
-        border-image: linear-gradient(90deg, #7ff5e1 0%, #a99bff 55%, #ffc78a 100%) 1;
-        box-shadow: none;
-    }
-
     .content-wrapper {
         padding: 88px 20px 88px;
     }
@@ -1085,16 +1078,8 @@ body.is-scrolled .site-nav {
     }
 
     .site-nav {
-        top: 0;
-        left: 0;
-        right: 0;
-        flex-direction: row;
-        align-items: center;
-        gap: 0;
         height: 52px;
-        padding: 0 12px;
-        background: rgba(9, 11, 17, 0.96);
-        border-bottom: 1px solid var(--line);
+        padding: 0 8px;
     }
 
     .site-nav-name {
@@ -1108,15 +1093,7 @@ body.is-scrolled .site-nav {
     }
 
     .site-nav-links a {
-        padding: 14px 8px;
-    }
-
-    .site-nav-links a::before {
-        display: none;
-    }
-
-    .site-nav-links a[aria-current] {
-        box-shadow: inset 0 -2px 0 var(--mint);
+        padding: 15px 8px;
     }
 
     .content-wrapper .lede {

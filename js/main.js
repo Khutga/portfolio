@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { SceneManager } from './SceneManager.js';
 import { Background } from './Background.js';
-import { Diamond } from './Diamond.js';
+import { Crystal, CRYSTAL_HEIGHT } from './Crystal.js';
+import { NameWall } from './NameWall.js';
+import { Ship } from './Ship.js';
 import { UI } from './UI.js';
 import { About } from './About.js';
 import { Skills } from './Skills.js';
@@ -22,91 +24,103 @@ const SECTIONS = [
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const smoothstep = (t) => t * t * (3 - 2 * t);
 
-// The 3D layer: a fixed canvas behind the page. The stone sits in the middle
-// of the opening screen; scrolling glides it into the column left of the
-// content (on desktop). It can be spun by dragging and glints when tapped.
+const NAME_Z = -2.5;  // the name sits behind the crystal...
+const SHIP_Z = -9;   // ...and the ship crosses far behind both
+
+// The 3D layer of the opening screen: the name set huge in the scene, a quartz
+// crystal floating in front of it as a lens, and now and then a ship crossing
+// far behind. The crystal follows the mouse (or drifts by itself on touch).
 class Scene3D {
     constructor() {
         this.sm = new SceneManager();
-        this.background = new Background(this.sm.scene);
-        this.diamond = new Diamond(this.sm.scene);
+        const { scene } = this.sm;
+        this.background = new Background(scene);
+        this.name = new NameWall(scene, { antialias: this.sm.renderer.getContextAttributes().antialias });
+        this.ship = new Ship(scene, { trails: !this.sm.isLite });
+        this.crystal = new Crystal(scene, { lite: this.sm.isLite });
         this.canvas = this.sm.renderer.domElement;
         this.raycaster = new THREE.Raycaster();
         this.pointer = new THREE.Vector2();
         this.clock = new THREE.Clock();
+        this.time = 0;
         this.lastScrollY = window.scrollY;
-        this.drag = null;
+        // Where the crystal is heading (in -1..1 of the free area) and whether
+        // a mouse is steering it; touch screens get a slow drift instead.
+        this.aim = { x: 0.35, y: 0, steered: false, lastMove: 0 };
+        this.pos = new THREE.Vector3(0, -4, 0);
         this.reduced = reducedMotion.matches;
         reducedMotion.addEventListener?.('change', (e) => { this.reduced = e.matches; });
-        // Phones / weak devices: this scene is decorative, 30 fps looks the
-        // same and uses about half the GPU time and battery.
         this.minFrameMs = this.sm.isLite ? 1000 / 30 : 0;
         this.lastFrame = 0;
 
+        this.layout();
+        window.addEventListener('resize', () => requestAnimationFrame(() => this.layout()));
         this.bindEvents();
         this.animate();
+    }
+
+    async fontReady() {
+        if (!document.fonts || !document.fonts.load) return;
+        await Promise.race([
+            document.fonts.load("600 100px 'Chakra Petch'").catch(() => {}),
+            new Promise((r) => setTimeout(r, 2500)),
+        ]);
+    }
+
+    // Fit the name and the crystal to the screen's shape.
+    layout() {
+        const portrait = window.innerWidth / window.innerHeight < 0.9;
+        const at = this.sm.halfSizeAt(NAME_Z);
+        const at0 = this.sm.halfSizeAt(0);
+        this.portrait = portrait;
+        if (this._fontsLoaded) this.name.draw(portrait ? ['Ali', 'Seyidzade'] : ['Ali Seyidzade']);
+        if (this.name.aspect) {
+            const width = at.w * 2 * (portrait ? 0.88 : 0.86);
+            const left = -at.w * (portrait ? 0.9 : 0.86);
+            // Centred a little above the middle of the screen.
+            const y = portrait ? at.h * 0.12 : at.h * 0.12;
+            this.name.place(width, left, y, NAME_Z);
+        }
+        // The crystal is a bit taller than half the screen (shorter on phones).
+        this.crystal.size = (at0.h * 2 * (portrait ? 0.42 : 0.62)) / CRYSTAL_HEIGHT;
+        this.roam = { x: at0.w * (portrait ? 0.45 : 0.62), y: at0.h * (portrait ? 0.3 : 0.22) };
+        const sky = this.sm.halfSizeAt(SHIP_Z);
+        this.ship.setPath(sky.w, sky.h * (portrait ? 0.62 : 0.5), SHIP_Z);
     }
 
     bindEvents() {
         window.addEventListener('scroll', () => {
             const y = window.scrollY;
-            // Scrolling gives the stone a little turn, in the scroll direction.
-            if (!this.reduced) this.diamond.nudge((y - this.lastScrollY) * 0.00025);
+            if (!this.reduced) this.crystal.nudge((y - this.lastScrollY) * 0.004);
             this.lastScrollY = y;
         }, { passive: true });
 
         window.addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'mouse') return;
-            const x = e.clientX / window.innerWidth - 0.5;
-            const y = e.clientY / window.innerHeight - 0.5;
-            this.background.updateMousePosition(x, y);
-            this.diamond.tilt.x = 0.3 + y * 0.4;
-            this.diamond.tilt.z = x * 0.4;
-            if (!this.drag) this.canvas.style.cursor = this.overStone(e) ? 'grab' : '';
+            this.aim.x = (e.clientX / window.innerWidth) * 2 - 1;
+            this.aim.y = -((e.clientY / window.innerHeight) * 2 - 1);
+            this.aim.steered = true;
+            this.aim.lastMove = this.time;
+            this.background.updateMousePosition(e.clientX / window.innerWidth - 0.5, e.clientY / window.innerHeight - 0.5);
+            this.canvas.style.cursor = this.overCrystal(e) ? 'pointer' : '';
         });
-
-        // Drag the stone to spin it. Only presses that start on the stone
-        // count, and the canvas allows vertical panning, so on phones a swipe
-        // up still scrolls the page.
-        this.canvas.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 || !this.overStone(e)) return;
-            this.drag = { x: e.clientX, t: performance.now(), moved: 0 };
-            try { this.canvas.setPointerCapture(e.pointerId); } catch { /* keep dragging without capture */ }
-            this.canvas.style.cursor = 'grabbing';
+        // A click or tap on the crystal gives it a spin and a glint.
+        this.canvas.addEventListener('click', (e) => {
+            if (this.overCrystal(e)) this.crystal.pulse();
         });
-        this.canvas.addEventListener('pointermove', (e) => {
-            if (!this.drag) return;
-            const now = performance.now();
-            const dx = e.clientX - this.drag.x;
-            this.diamond.drag(dx, (now - this.drag.t) / 1000);
-            this.drag.moved += Math.abs(dx);
-            this.drag.x = e.clientX;
-            this.drag.t = now;
-        });
-        const end = (e) => {
-            if (!this.drag) return;
-            if (e.type === 'pointerup' && this.drag.moved < 6) this.diamond.pulse();
-            this.drag = null;
-            this.canvas.style.cursor = '';
-        };
-        this.canvas.addEventListener('pointerup', end);
-        this.canvas.addEventListener('pointercancel', end);
     }
 
-    overStone(e) {
-        if (this.progress() > 0.5) return false;
+    overCrystal(e) {
+        if (window.scrollY > window.innerHeight * 0.5) return false;
         this.pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
         this.raycaster.setFromCamera(this.pointer, this.sm.camera);
-        return this.diamond.hitTest(this.raycaster);
+        return this.crystal.hitTest(this.raycaster);
     }
 
-    // 0 on the opening screen, 1 once the content has taken over.
-    progress() {
-        return Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.85)));
-    }
-
-    // Everything compiled and drawn once, so the first visible frames don't stutter.
     async ready() {
+        await this.fontReady();
+        this._fontsLoaded = true;
+        this.layout();
         const { renderer, scene, camera } = this.sm;
         try {
             if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
@@ -114,11 +128,18 @@ class Scene3D {
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }
 
-    // The one orchestrated moment: the stone grows in with a spin.
+    // The one orchestrated moment: the name brightens out of the dark and the
+    // crystal rises into place in front of it.
     intro() {
-        if (this.reduced) return;
-        gsap.fromTo(this.diamond, { introScale: 0.001 }, { introScale: 1, duration: 1.8, delay: 0.45, ease: 'expo.out' });
-        gsap.delayedCall(0.45, () => { this.diamond.rotationSpeed = 0.22; });
+        const color = this.name.material.color;
+        if (this.reduced) {
+            color.setRGB(1, 1, 1);
+            this.pos.set(this.roam.x * 0.35, 0, 0);
+            return;
+        }
+        gsap.to(color, { r: 1, g: 1, b: 1, duration: 1.6, delay: 0.3, ease: 'power2.out' });
+        gsap.fromTo(this.crystal, { intro: 0.6 }, { intro: 1, duration: 2, delay: 0.4, ease: 'expo.out' });
+        this.crystal.extraSpin = 2.5;
     }
 
     animate = () => {
@@ -127,23 +148,31 @@ class Scene3D {
         if (this.minFrameMs && now - this.lastFrame < this.minFrameMs - 1) return;
         this.lastFrame = now;
         const dt = Math.min(this.clock.getDelta(), 0.05);
+        this.time += dt;
 
-        const mobile = this.sm.isMobile;
-        // On phones the content column is opaque and full-width: once it covers
-        // the screen there is nothing to draw.
-        if (mobile && window.scrollY > window.innerHeight * 1.05) return;
+        // The scene only lives on the opening screen; once it's scrolled away
+        // there is nothing to draw.
+        if (window.scrollY > window.innerHeight * 1.02) return;
 
-        const p = smoothstep(this.progress());
-        if (mobile) {
-            this.diamond.layout.x = 0;
-            this.diamond.layout.scale = 1;
+        const animate = !this.reduced;
+        if (animate) {
+            // Without a mouse (or after 4 s idle) the crystal drifts across the
+            // name on its own, a slow figure-of-eight.
+            let ax = this.aim.x, ay = this.aim.y;
+            if (!this.aim.steered || this.time - this.aim.lastMove > 4) {
+                ax = Math.sin(this.time * 0.23) * 0.85;
+                ay = Math.sin(this.time * 0.37) * 0.6;
+            }
+            const k = 1 - Math.exp(-dt * 2.2);
+            this.pos.x += (ax * this.roam.x - this.pos.x) * k;
+            this.pos.y += (ay * this.roam.y + Math.sin(this.time * 1.3) * 0.04 - this.pos.y) * k;
+            this.crystal.group.position.copy(this.pos);
+            this.background.update(dt);
+            this.ship.update(dt);
         } else {
-            this.diamond.layout.x = this.sm.worldXAt(-0.8) * p;
-            this.diamond.layout.scale = 1 - 0.38 * p;
+            this.crystal.group.position.copy(this.pos);
         }
-
-        if (!this.reduced) this.background.update(dt);
-        this.diamond.update(dt, !this.reduced);
+        this.crystal.update(dt, animate);
         this.sm.render();
     };
 }
@@ -305,7 +334,7 @@ async function start() {
             scene = null;
         }
     }
-    if (!scene) document.body.classList.add('no-webgl');
+    document.body.classList.add(scene ? 'has-webgl' : 'no-webgl');
     revealPage(scene);
 }
 
