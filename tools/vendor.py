@@ -21,7 +21,6 @@ SPEC = re.compile(r"""(?:from|import)\s*['"]([^'"]+)['"]""")
 JOBS = [
     ('https://unpkg.com/three@0.172.0/', 'lib/three/', [
         'build/three.module.js',
-        'examples/jsm/controls/OrbitControls.js',
         'examples/jsm/environments/RoomEnvironment.js',
     ]),
     ('https://unpkg.com/gsap@3.15.1/', 'lib/gsap/', ['index.js']),

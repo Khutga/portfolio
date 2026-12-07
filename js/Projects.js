@@ -66,7 +66,7 @@ const projects = [
 const media = (p) => {
     const imgs = p.images.map((file, i) => {
         const alt = (p.alts && p.alts[i]) || (p.images.length > 1 ? `${p.title}, screen ${i + 1}` : p.title);
-        return `<img src="assets/${file}" alt="${alt}" class="project-img" draggable="false" loading="lazy" decoding="async">`;
+        return `<img src="assets/${file}" alt="${alt}" class="project-img" tabindex="0" role="button" aria-label="Enlarge: ${alt}" draggable="false" loading="lazy" decoding="async">`;
     }).join('');
     return p.images.length > 1
         ? `<div class="project-gallery project-media is-${p.shape}" tabindex="0" aria-label="${p.title} screenshots, scroll sideways">${imgs}</div>`

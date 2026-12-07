@@ -86,22 +86,24 @@
     box-sizing: border-box;
 }
 
-html,
+html {
+    scroll-behavior: smooth;
+    background-color: var(--void);
+}
+
+html.lightbox-open {
+    overflow: hidden;
+}
+
 body {
     margin: 0;
-    height: 100%;
-    overflow: hidden;
+    min-height: 100%;
     background-color: var(--void);
     color: var(--ink);
     font-family: var(--font-body);
     font-size: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Left-drag orbits the scene: don't start text selections out there.
-       The reading panel turns selection back on. */
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -109,9 +111,16 @@ img {
     -webkit-user-drag: none;
 }
 
-canvas {
+/* The 3D layer: fixed behind everything. pan-y keeps vertical swipes
+   scrolling the page on phones; horizontal drags spin the stone. */
+canvas.scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
     display: block;
-    touch-action: none;
+    width: 100vw;
+    height: 100vh;
+    touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
     outline: none;
@@ -126,8 +135,6 @@ a {
     outline-offset: 3px;
 }
 
-#side-panel:focus,
-#side-panel:focus-visible,
 #image-lightbox:focus {
     outline: none;
 }
@@ -137,9 +144,10 @@ a {
    ========================================================================== */
 
 .hero {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    min-height: 100svh;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: end;
@@ -152,6 +160,11 @@ a {
 
 .hero > * {
     pointer-events: auto;
+}
+
+.hero-id,
+.hero-nav {
+    opacity: var(--hero-fade, 1);
 }
 
 .hero-title {
@@ -214,31 +227,11 @@ a {
     transform: translateY(-50%) rotate(45deg) scale(1);
 }
 
-body.is-reading .hero {
-    opacity: 0;
-    visibility: hidden;
-}
-
-#interaction-hint {
-    position: fixed;
-    left: 50%;
-    bottom: clamp(28px, 4.5vw, 62px);
-    z-index: 9;
-    margin: 0;
-    transform: translateX(-50%);
-    font-size: 0.875rem;
-    color: var(--ink-3);
-    white-space: nowrap;
-    pointer-events: none;
-    transition: opacity 0.5s ease;
-}
-
 /* --- Intro: the landing text rises in once the stone has appeared ------- */
 
 body.has-intro:not(.is-ready) .hero-title,
 body.has-intro:not(.is-ready) .hero-role,
-body.has-intro:not(.is-ready) .hero-nav a,
-body.has-intro:not(.is-ready) #interaction-hint {
+body.has-intro:not(.is-ready) .hero-nav a {
     opacity: 0;
 }
 
@@ -249,109 +242,59 @@ body.has-intro.is-ready .hero-nav a:nth-child(1) { animation-delay: 0.25s; }
 body.has-intro.is-ready .hero-nav a:nth-child(2) { animation-delay: 0.31s; }
 body.has-intro.is-ready .hero-nav a:nth-child(3) { animation-delay: 0.37s; }
 body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
-body.has-intro.is-ready #interaction-hint { animation: fade-in 1.2s ease 0.9s both; }
 
 @keyframes rise-in {
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; }
 }
 
-@keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
 /* ==========================================================================
-   Reading panel
+   Content column: scrolls up over the scene, beside the stone
    ========================================================================== */
 
-#side-panel {
-    position: fixed;
-    top: 0;
-    right: 0;
-    z-index: 1000;
-    width: 80vw;
-    height: 100vh;
-    height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: var(--panel);
-    -webkit-backdrop-filter: blur(16px) saturate(120%);
-    backdrop-filter: blur(16px) saturate(120%);
-    /* The laser's beam lands here: the one multi-colour accent on the site. */
+#content {
+    position: relative;
+    z-index: 2;
+    margin-left: 20vw;
+    min-height: 100vh;
+    background: rgba(9, 11, 17, 0.93);
+    /* The one multi-colour accent: a thin spectrum, like light split by the stone. */
     border-left: 2px solid transparent;
     border-image: var(--spectrum) 1;
-    box-shadow: -30px 0 60px rgba(0, 0, 0, 0.5);
-    color: var(--ink);
-    user-select: text;
-    -webkit-user-select: text;
-    -webkit-touch-callout: default;
-    /* Slide with transform, not `right`: animating `right` re-lays-out the
-       whole panel subtree every frame. */
-    transform: translateX(100%);
-    transition: transform 0.6s var(--ease-out);
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
-}
-
-#side-panel.active {
-    transform: translateX(0);
-}
-
-#side-panel::-webkit-scrollbar {
-    width: 8px;
-}
-
-#side-panel::-webkit-scrollbar-thumb {
-    background: var(--line-strong);
-    border-radius: 8px;
-}
-
-#close-side-btn {
-    position: sticky;
-    top: 16px;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    /* Pull the content up beneath the sticky button. */
-    margin: 16px 16px -60px auto;
-    padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 50%;
-    background: rgba(9, 11, 17, 0.85);
-    color: var(--ink);
-    cursor: pointer;
-    transition: color 0.2s ease, border-color 0.2s ease;
-}
-
-#close-side-btn:hover {
-    color: var(--mint);
-    border-color: var(--mint);
+    box-shadow: -30px 0 60px rgba(0, 0, 0, 0.45);
 }
 
 .content-wrapper {
     max-width: 1040px;
-    padding: 72px clamp(24px, 5vw, 80px) 140px;
-    opacity: 0;
-    transform: translateX(40px);
-    transition: opacity 0.6s ease 0.25s, transform 0.6s var(--ease-out) 0.25s;
-}
-
-#side-panel.active .content-wrapper {
-    opacity: 1;
-    transform: none;
+    padding: 112px clamp(24px, 5vw, 80px) 120px;
 }
 
 .onepage-section {
-    scroll-margin-top: 24px;
+    scroll-margin-top: 32px;
 }
 
 .onepage-section + .onepage-section {
     margin-top: 136px;
+}
+
+.site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 32px;
+    max-width: 1040px;
+    padding: 28px clamp(24px, 5vw, 80px) 40px;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+    color: var(--ink-3);
+}
+
+.site-footer p {
+    margin: 0;
+}
+
+.site-footer a {
+    color: var(--ink-2);
 }
 
 /* --- Shared type ------------------------------------------------------- */
@@ -848,57 +791,55 @@ body.has-intro.is-ready #interaction-hint { animation: fade-in 1.2s ease 0.9s bo
 }
 
 /* ==========================================================================
-   Section menu while reading
+   Section menu: appears once the opening screen is scrolled past
    ========================================================================== */
 
-.diamond-menu-btn {
-    display: none;
-}
-
-.nav-menu {
+.site-nav {
     position: fixed;
     top: 40px;
     left: 40px;
-    z-index: 2000;
+    z-index: 5;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    gap: 16px;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
     transition: opacity 0.4s ease, transform 0.4s var(--ease-out), visibility 0.4s;
 }
 
-body.is-reading .nav-menu {
+body.is-scrolled .site-nav {
     opacity: 1;
     visibility: visible;
     transform: none;
 }
 
-.nav-name {
-    margin: 0 0 16px;
+.site-nav-name {
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 1.125rem;
     color: var(--ink);
+    text-decoration: none;
 }
 
-.nav-btn {
+.site-nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.site-nav-links a {
     position: relative;
     padding: 6px 0 6px 20px;
-    border: 0;
-    background: none;
-    font-family: var(--font-body);
     font-weight: 500;
     font-size: 1rem;
     color: var(--ink-2);
-    text-align: left;
-    cursor: pointer;
+    text-decoration: none;
     transition: color 0.2s ease;
 }
 
-.nav-btn::before {
+.site-nav-links a::before {
     content: '';
     position: absolute;
     left: 2px;
@@ -910,15 +851,12 @@ body.is-reading .nav-menu {
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.nav-btn:hover {
+.site-nav-links a:hover,
+.site-nav-links a[aria-current] {
     color: var(--ink);
 }
 
-.nav-btn.active-page {
-    color: var(--ink);
-}
-
-.nav-btn.active-page::before {
+.site-nav-links a[aria-current]::before {
     background: var(--mint);
     border-color: var(--mint);
 }
@@ -982,6 +920,10 @@ body.is-reading .nav-menu {
     color: var(--mint);
 }
 
+.lightbox-nav[hidden] {
+    display: none;
+}
+
 .lightbox-prev {
     left: 24px;
 }
@@ -1036,35 +978,6 @@ body.is-reading .nav-menu {
     color: var(--ink);
 }
 
-.loader-bar-container {
-    position: relative;
-    width: 180px;
-    height: 1px;
-    overflow: hidden;
-    background: var(--line-strong);
-}
-
-.loader-bar {
-    position: absolute;
-    inset: 0;
-    background: var(--mint);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.3s ease;
-}
-
-.loader-percentage {
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-3);
-}
-
-.loader-error {
-    max-width: 280px;
-    font-size: 0.875rem;
-    color: var(--error);
-}
-
 @keyframes loader-pulse {
     0%, 100% { transform: rotate(45deg) scale(1); background: transparent; }
     50% { transform: rotate(45deg) scale(0.8); background: var(--mint-soft); }
@@ -1080,29 +993,9 @@ body.is-reading .nav-menu {
     line-height: 1.6;
 }
 
-/* ==========================================================================
-   No WebGL: the panel becomes the page
-   ========================================================================== */
-
-.no-webgl .hero,
-.no-webgl #interaction-hint,
-.no-webgl #close-side-btn {
-    display: none;
-}
-
-.no-webgl #side-panel {
-    width: calc(100% - 240px);
-    transform: none;
-    transition: none;
-    background: var(--void);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
-.no-webgl .content-wrapper {
-    opacity: 1;
-    transform: none;
-    transition: none;
+/* No WebGL: the page works the same, minus the 3D layer. */
+.no-webgl .hero {
+    min-height: 72vh;
 }
 
 /* ==========================================================================
@@ -1164,32 +1057,66 @@ body.is-reading .nav-menu {
         display: none;
     }
 
-    #interaction-hint {
-        bottom: 92px;
-        font-size: 0.8125rem;
-    }
-
-    /* Full-screen on phones, and the scene stops rendering behind it, so a
-       see-through panel would show a frozen frame. Solid and blur-free. */
-    #side-panel {
-        width: 100%;
-        border-left: 0;
+    /* Full-width and opaque on phones: the scene stops drawing once covered. */
+    #content {
+        margin-left: 0;
         background: #090b11;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
+        border-left: 0;
+        border-top: 2px solid transparent;
+        border-image: linear-gradient(90deg, #7ff5e1 0%, #a99bff 55%, #ffc78a 100%) 1;
+        box-shadow: none;
     }
 
     .content-wrapper {
-        padding: 72px 20px 96px;
+        padding: 88px 20px 88px;
+    }
+
+    .site-footer {
+        padding: 24px 20px 32px;
     }
 
     .onepage-section + .onepage-section {
         margin-top: 104px;
     }
 
-    /* Clear the floating "Sections" and close buttons when jumping to a section. */
+    /* Clear the fixed top bar when jumping to a section. */
     .onepage-section {
-        scroll-margin-top: 72px;
+        scroll-margin-top: 64px;
+    }
+
+    .site-nav {
+        top: 0;
+        left: 0;
+        right: 0;
+        flex-direction: row;
+        align-items: center;
+        gap: 0;
+        height: 52px;
+        padding: 0 12px;
+        background: rgba(9, 11, 17, 0.96);
+        border-bottom: 1px solid var(--line);
+    }
+
+    .site-nav-name {
+        display: none;
+    }
+
+    .site-nav-links {
+        flex: 1;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .site-nav-links a {
+        padding: 14px 8px;
+    }
+
+    .site-nav-links a::before {
+        display: none;
+    }
+
+    .site-nav-links a[aria-current] {
+        box-shadow: inset 0 -2px 0 var(--mint);
     }
 
     .content-wrapper .lede {
@@ -1234,72 +1161,6 @@ body.is-reading .nav-menu {
 
     .send-btn {
         width: 100%;
-    }
-
-    .no-webgl #side-panel {
-        width: 100%;
-    }
-
-    /* The reading panel is full-screen: the menu becomes a small button. */
-    body.is-reading .diamond-menu-btn {
-        position: fixed;
-        top: 16px;
-        left: 16px;
-        z-index: 2001;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        height: 44px;
-        padding: 0 16px;
-        border: 1px solid var(--line-strong);
-        border-radius: 999px;
-        background: rgba(9, 11, 17, 0.9);
-        color: var(--ink);
-        font: 500 0.9375rem var(--font-body);
-        cursor: pointer;
-    }
-
-    .menu-glyph {
-        width: 8px;
-        height: 8px;
-        background: var(--mint);
-        transform: rotate(45deg);
-        transition: transform 0.3s var(--ease-out);
-    }
-
-    .diamond-menu-btn.menu-active .menu-glyph {
-        transform: rotate(225deg);
-    }
-
-    .nav-menu,
-    body.is-reading .nav-menu {
-        top: 68px;
-        left: 16px;
-        right: 16px;
-        padding: 10px 16px;
-        border: 1px solid var(--line-strong);
-        border-radius: 10px;
-        background: #0e121b;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-8px);
-    }
-
-    body.is-reading .nav-menu.open {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-    }
-
-    .nav-name {
-        display: none;
-    }
-
-    .nav-btn {
-        width: 100%;
-        padding: 12px 0 12px 22px;
-        font-size: 1.0625rem;
     }
 
     .lightbox-nav {

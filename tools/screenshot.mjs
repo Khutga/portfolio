@@ -5,8 +5,7 @@
 // Optional: EVAL="js expression" runs in the page just before the capture.
 // The social preview image (assets/og.png) is made with:
 //   python -m http.server 8765          (in the repo root, separate terminal)
-//   EVAL='document.getElementById("interaction-hint").style.visibility="hidden"' \
-//     node tools/screenshot.mjs http://127.0.0.1:8765/ assets/og.png 1200 630 12000
+//   node tools/screenshot.mjs http://127.0.0.1:8765/ assets/og.png 1200 630 12000
 //
 // Set CHROME to the browser path if Chrome is not in the default location.
 import { spawn } from 'node:child_process';

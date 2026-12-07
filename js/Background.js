@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isLiteMode } from './device.js';
+import { Ship } from './Ship.js';
 
 const SHARD_COUNT = 22;      // desktop
 const SHARD_COUNT_LITE = 9; // phones / weak devices
@@ -36,6 +37,7 @@ export class Background {
         this.createTwinklingStars();
         this.createLights();
         this.createShards();
+        this.ship = new Ship(this.scene, { trails: !this.isLite, compact: this.isMobile });
     }
 
     // Small glass shards drifting through the scene, cut like the main stone.
@@ -271,46 +273,16 @@ export class Background {
         this.scene.add(this.twinkleStars);
     }
 
+    // No visible sun any more: a soft ambient fill and one key light from
+    // above and behind for the facets to catch.
     createLights() {
-        const ambientLight = new THREE.AmbientLight(0x050510, 0.4);
-        this.scene.add(ambientLight);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const context = canvas.getContext('2d');
-
-        const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-        gradient.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
-        gradient.addColorStop(0.15, 'rgba(200, 240, 255, 1)');
-        gradient.addColorStop(0.4, 'rgba(0, 100, 255, 0.4)');
-        gradient.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-
-        context.fillStyle = gradient;
-        context.fillRect(0, 0, 128, 128);
-
-        const sunTexture = new THREE.CanvasTexture(canvas);
-
-        const sunMaterial = new THREE.SpriteMaterial({
-            map: sunTexture,
-            color: 0xffffff,
-            blending: THREE.AdditiveBlending,
-            transparent: true,
-            depthWrite: false
-        });
-
-        this.sunMesh = new THREE.Sprite(sunMaterial);
-        this.sunMesh.scale.set(18, 18, 1);
-        this.sunMesh.position.set(0, 15, -12);
-        this.scene.add(this.sunMesh);
-
-        const dirLight = new THREE.DirectionalLight(0xffffff, 4.5);
-        dirLight.position.copy(this.sunMesh.position);
-        this.scene.add(dirLight);
-
-        this.laserLight = new THREE.SpotLight(0x00ffff, 0, 200, 0.2, 1, 0.5);
-        this.laserLight.position.copy(this.sunMesh.position);
-        this.scene.add(this.laserLight);
+        this.scene.add(new THREE.AmbientLight(0x0a0d18, 0.5));
+        const key = new THREE.DirectionalLight(0xffffff, 4.2);
+        key.position.set(0, 15, -12);
+        this.scene.add(key);
+        const rim = new THREE.DirectionalLight(0x7ff5e1, 1.2);
+        rim.position.set(-8, -4, 6);
+        this.scene.add(rim);
     }
 
     updateMousePosition(x, y) {
@@ -362,6 +334,7 @@ export class Background {
 
     // Keeps running while the panel is open, so the scene beside it stays alive.
     updateAmbient(deltaTime) {
+        if (this.ship) this.ship.update(deltaTime);
         if (!this.shards) return;
         this.shardTime += deltaTime;
         const t = this.shardTime;

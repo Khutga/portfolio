@@ -47,7 +47,6 @@
     <!-- Must stay AFTER the import map: a module preload before it would start
          module loading and invalidate the map. -->
     <link rel="modulepreload" href="./lib/three/build/three.module.js">
-    <link rel="modulepreload" href="./lib/three/examples/jsm/controls/OrbitControls.js">
     <link rel="modulepreload" href="./lib/three/examples/jsm/environments/RoomEnvironment.js">
     <link rel="modulepreload" href="./lib/gsap/index.js">
 
@@ -91,13 +90,10 @@
         <div class="loader-content">
             <div class="loader-diamond" aria-hidden="true"></div>
             <div class="loader-text">Ali Seyidzade</div>
-            <div class="loader-bar-container">
-                <div class="loader-bar"></div>
-            </div>
         </div>
     </div>
 
-    <header class="hero">
+    <header class="hero" id="top">
         <div class="hero-id">
             <h1 class="hero-title">Ali Seyidzade</h1>
             <p class="hero-role">Full-stack developer in Bursa. I build Flutter apps and the backends behind them.</p>
@@ -110,27 +106,36 @@
         </nav>
     </header>
 
-    <p id="interaction-hint" aria-hidden="true">Drag to turn the crystal. Tap a face to open it.</p>
+    <nav class="site-nav" aria-label="Sections">
+        <a class="site-nav-name" href="#top">Ali Seyidzade</a>
+        <div class="site-nav-links">
+            <a href="#about">About</a>
+            <a href="#skills">Skills</a>
+            <a href="#projects">Projects</a>
+            <a href="#contact">Contact</a>
+        </div>
+    </nav>
 
-    <div id="side-panel" role="dialog" aria-modal="true" aria-label="Portfolio sections" tabindex="-1">
-        <button id="close-side-btn" type="button" aria-label="Close and return to the crystal">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" fill="none"/></svg>
-        </button>
+    <main id="content">
         <div class="content-wrapper"></div>
-    </div>
-    <div id="image-lightbox" class="image-modal" role="dialog" aria-modal="true" aria-label="Image preview" tabindex="-1">
-        <button class="lightbox-nav lightbox-prev" type="button" aria-label="Previous image">&#8249;</button>
-        <img alt="Preview">
-        <button class="lightbox-nav lightbox-next" type="button" aria-label="Next image">&#8250;</button>
+        <footer class="site-footer">
+            <p>© 2026 Ali Seyidzade. The crystal and the ship are generated in code with three.js.</p>
+            <a href="#top">Back to top</a>
+        </footer>
+    </main>
+
+    <div id="image-lightbox" class="image-modal" role="dialog" aria-modal="true" aria-label="Screenshot preview" tabindex="-1">
+        <button class="lightbox-nav lightbox-prev" type="button" aria-label="Previous screenshot">&#8249;</button>
+        <img alt="">
+        <button class="lightbox-nav lightbox-next" type="button" aria-label="Next screenshot">&#8250;</button>
         <div class="lightbox-counter"></div>
     </div>
     <noscript>
         <div class="noscript">
-            <p>This portfolio uses JavaScript for its 3D crystal. You can still reach me at
+            <p>This portfolio needs JavaScript to show its content. You can still reach me at
                 <a href="mailto:seyidzade62@gmail.com">seyidzade62@gmail.com</a>,
                 on <a href="https://linkedin.com/in/ali-seyidzade-03020b223">LinkedIn</a> or on
                 <a href="https://github.com/Khutga">GitHub</a>.</p>
-            <p>Projects: CFD Insurance, Taxymaxy, a streaming app, Ramadan &amp; Prayer Times, UniTools, Guitar Companion and Macro Dashboard.</p>
         </div>
     </noscript>
 </body>
