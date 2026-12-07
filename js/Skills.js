@@ -4,11 +4,10 @@ const STACK = [
     ['Mobile', [
         ['flutter.svg', 'Flutter'], ['dart.png', 'Dart'], ['react.png', 'React Native'],
         ['ios.svg', 'iOS'], ['android.png', 'Android'],
-        [null, 'Platform channels'], [null, 'Performance profiling'], [null, 'Real-time services'],
     ]],
     ['Frontend', [
         ['react.png', 'React'], ['vue.svg', 'Vue.js'], ['threejs.png', 'Three.js'],
-        ['figma.svg', 'Figma'], ['adobe-xd.svg', 'Adobe XD'], [null, 'Design systems'],
+        ['figma.svg', 'Figma'],
     ]],
     ['Backend', [
         ['php.svg', 'PHP'], ['laravel.svg', 'Laravel'], ['node.svg', 'Node.js'], ['express.svg', 'Express'],
@@ -17,12 +16,12 @@ const STACK = [
     ]],
     ['AI and automation', [
         ['claude.svg', 'Claude'], ['openrouter.svg', 'OpenRouter'], ['openai.svg', 'Whisper'],
-        [null, 'OCR'], [null, 'Document automation'], ['chrome.svg', 'Chrome extensions'],
+        [null, 'Document automation'], ['chrome.svg', 'Chrome extensions'],
         ['whatsapp.svg', 'WhatsApp automation'], ['twilio.svg', 'Twilio'], ['telegram.svg', 'Telegram automation'],
     ]],
     ['Data and cloud', [
         ['postgresql.svg', 'PostgreSQL'], ['mysql.svg', 'MySQL'], ['firebase.svg', 'Firebase'],
-        ['github-actions.svg', 'CI/CD'], [null, 'Query optimization'],
+        ['github-actions.svg', 'CI/CD'],
     ]],
 ];
 
