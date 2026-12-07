@@ -16,11 +16,11 @@ export const Skills = {
             </div>
             <div class="skill-row">
                 <dt>Backend</dt>
-                <dd>Node.js and Express, Django, FastAPI, server-side Dart, API design, authentication</dd>
+                <dd>PHP and Laravel, Node.js and Express, Django, FastAPI, server-side Dart, API design, authentication</dd>
             </div>
             <div class="skill-row">
                 <dt>Data and cloud</dt>
-                <dd>PostgreSQL, MySQL, MongoDB, Firebase, AWS, Docker, CI/CD, query optimization</dd>
+                <dd>PostgreSQL, MySQL, Firebase, Docker, CI/CD, query optimization</dd>
             </div>
         </dl>
 
