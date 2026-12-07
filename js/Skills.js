@@ -1,32 +1,46 @@
+// Everything I work with, grouped. Tools show their logo (assets/logos/);
+// practices are plain chips.
+const STACK = [
+    ['Mobile', [
+        ['flutter.svg', 'Flutter'], ['dart.png', 'Dart'], ['react.png', 'React Native'],
+        ['ios.svg', 'iOS'], ['android.png', 'Android'],
+        [null, 'Platform channels'], [null, 'Performance profiling'], [null, 'Real-time services'],
+    ]],
+    ['Frontend', [
+        ['react.png', 'React'], ['vue.svg', 'Vue.js'], ['threejs.png', 'Three.js'],
+        ['figma.svg', 'Figma'], ['adobe-xd.svg', 'Adobe XD'], [null, 'Design systems'],
+    ]],
+    ['Backend', [
+        ['php.svg', 'PHP'], ['laravel.svg', 'Laravel'], ['node.svg', 'Node.js'], ['express.svg', 'Express'],
+        ['python.svg', 'Python'], ['django.svg', 'Django'], ['fastapi.svg', 'FastAPI'],
+        [null, 'API design'], [null, 'Authentication'],
+    ]],
+    ['AI and automation', [
+        ['claude.svg', 'Claude'], ['openrouter.svg', 'OpenRouter'], ['openai.svg', 'Whisper'],
+        [null, 'OCR'], [null, 'Document automation'], ['chrome.svg', 'Chrome extensions'],
+        ['whatsapp.svg', 'WhatsApp automation'], ['twilio.svg', 'Twilio'],
+    ]],
+    ['Data and cloud', [
+        ['postgresql.svg', 'PostgreSQL'], ['mysql.svg', 'MySQL'], ['firebase.svg', 'Firebase'],
+        ['github-actions.svg', 'CI/CD'], [null, 'Query optimization'],
+    ]],
+];
+
 export const Skills = {
     header: 'Skills',
     body: `
         <h2 class="section-title">Skills</h2>
         <p class="lede">Mobile apps from first screen to backend, and AI automation for real business work.</p>
 
-        <h3 class="sub-title">What I work with</h3>
-        <dl class="skill-list">
-            <div class="skill-row">
-                <dt>Mobile</dt>
-                <dd>Flutter and Dart, React Native, platform channels, performance profiling, real-time services</dd>
-            </div>
-            <div class="skill-row">
-                <dt>Frontend</dt>
-                <dd>React, Vue.js, Three.js, design systems in Figma and Adobe XD</dd>
-            </div>
-            <div class="skill-row">
-                <dt>Backend</dt>
-                <dd>PHP and Laravel, Node.js and Express, Django, FastAPI, API design, authentication</dd>
-            </div>
-            <div class="skill-row">
-                <dt>AI and automation</dt>
-                <dd>Claude and OpenRouter APIs, Whisper, OCR, document automation, Chrome extensions</dd>
-            </div>
-            <div class="skill-row">
-                <dt>Data and cloud</dt>
-                <dd>PostgreSQL, MySQL, Firebase, CI/CD, query optimization</dd>
-            </div>
-        </dl>
+        <div class="stack">
+            ${STACK.map(([group, items]) => `
+            <div class="stack-row">
+                <h3 class="stack-label">${group}</h3>
+                <ul class="chips">${items.map(([logo, name]) => `
+                    <li class="chip${logo ? '' : ' is-plain'}">${logo ? `<img src="./assets/logos/${logo}" alt="" width="20" height="20" loading="lazy" decoding="async">` : ''}${name}</li>`).join('')}
+                </ul>
+            </div>`).join('')}
+        </div>
 
         <div class="skill-columns">
             <div>

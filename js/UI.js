@@ -15,7 +15,7 @@ export class UI {
         // Hide images that fail to load instead of showing a broken icon.
         document.addEventListener('error', (e) => {
             const t = e.target;
-            if (t && t.tagName === 'IMG' && t.classList.contains('tool-icon')) t.style.display = 'none';
+            if (t && t.tagName === 'IMG' && t.closest('.chip')) t.style.display = 'none';
         }, true);
     }
 

@@ -411,59 +411,66 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
     margin-bottom: 0;
 }
 
-.tool-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 8px;
-}
+/* --- Skills: every item as a chip, grouped in rows -------------------------- */
 
-.tool {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-size: 0.9375rem;
-    color: var(--ink);
-}
-
-.tool-icon[src$="ios.svg"] {
-    /* The Apple mark ships black; flip it so it shows on the dark panel. */
-    filter: invert(0.92);
-}
-
-.tool-icon {
-    flex: none;
-    width: 26px;
-    height: 26px;
-    object-fit: contain;
-}
-
-/* --- Skills ------------------------------------------------------------ */
-
-.skill-row {
-    display: grid;
-    grid-template-columns: 180px minmax(0, 1fr);
-    gap: 24px;
-    padding: 16px 0;
+.stack {
+    margin: 40px 0 64px;
     border-top: 1px solid var(--line);
 }
 
-.skill-row:last-child {
+.stack-row {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    padding: 18px 0;
     border-bottom: 1px solid var(--line);
 }
 
-.skill-row dt {
+.stack-label {
+    margin: 8px 0 0;
     font-family: var(--font-display);
     font-weight: 500;
     font-size: 1.0625rem;
+    line-height: 1.3;
     color: var(--ink);
 }
 
-.skill-row dd {
-    font-size: 1.0625rem;
-    line-height: 1.6;
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 12px 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    color: var(--ink);
+}
+
+.chip img {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+/* The Apple mark ships black; flip it so it shows on the dark page. */
+.chip img[src$="ios.svg"] {
+    filter: invert(0.92);
+}
+
+/* Practices (no logo): quieter than the tools. */
+.chip.is-plain {
+    padding-left: 12px;
+    background: transparent;
     color: var(--ink-2);
 }
 
@@ -1214,13 +1221,17 @@ body.is-scrolled .site-nav {
         width: 132px;
     }
 
-    .tool-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .stack-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
     }
 
-    .skill-row {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 4px;
+    .stack-label {
+        margin: 0;
+    }
+
+    .chip {
+        font-size: 0.875rem;
     }
 
     .skill-columns {

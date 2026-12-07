@@ -1,20 +1,3 @@
-const tools = [
-    ['flutter.svg', 'Flutter'],
-    ['dart.png', 'Dart'],
-    ['react.png', 'React'],
-    ['threejs.png', 'Three.js'],
-    ['laravel.svg', 'Laravel'],
-    ['node.svg', 'Node.js'],
-    ['python.svg', 'Python'],
-    ['claude.svg', 'Claude'],
-    ['sql.png', 'SQL'],
-    ['firebase.svg', 'Firebase'],
-    ['ios.svg', 'iOS'],
-    ['android.png', 'Android'],
-    ['figma.svg', 'Figma'],
-    ['adobe.png', 'Adobe'],
-];
-
 export const About = {
     header: 'About',
     body: `
@@ -27,14 +10,5 @@ export const About = {
                 <p>Alongside development, I study economics at Uludağ University.</p>
             </div>
         </div>
-
-        <h3 class="sub-title">Tools I use most</h3>
-        <ul class="tool-grid">
-            ${tools.map(([file, name]) => `
-            <li class="tool">
-                <img src="./assets/logos/${file}" alt="" class="tool-icon" width="32" height="32" draggable="false" loading="lazy" decoding="async">
-                <span>${name}</span>
-            </li>`).join('')}
-        </ul>
     `
 };
