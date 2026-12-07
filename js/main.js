@@ -4,7 +4,6 @@ import { SceneManager } from './SceneManager.js';
 import { Background } from './Background.js';
 import { Crystal, CRYSTAL_HEIGHT } from './Crystal.js';
 import { NameWall } from './NameWall.js';
-import { Ship } from './Ship.js';
 import { UI } from './UI.js';
 import { About } from './About.js';
 import { Skills } from './Skills.js';
@@ -24,19 +23,17 @@ const SECTIONS = [
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const smoothstep = (t) => t * t * (3 - 2 * t);
 
-const NAME_Z = -2.5;  // the name sits behind the crystal...
-const SHIP_Z = -9;   // ...and the ship crosses far behind both
+const NAME_Z = -2.5;  // the name sits behind the crystal
 
-// The 3D layer of the opening screen: the name set huge in the scene, a quartz
-// crystal floating in front of it as a lens, and now and then a ship crossing
-// far behind. The crystal follows the mouse (or drifts by itself on touch).
+// The 3D layer of the opening screen: the name set huge in the scene and a
+// quartz crystal floating in front of it as a lens. The crystal follows the
+// mouse (or drifts by itself on touch).
 class Scene3D {
     constructor() {
         this.sm = new SceneManager();
         const { scene } = this.sm;
         this.background = new Background(scene);
         this.name = new NameWall(scene, { antialias: this.sm.renderer.getContextAttributes().antialias });
-        this.ship = new Ship(scene, { trails: !this.sm.isLite });
         this.crystal = new Crystal(scene, { lite: this.sm.isLite });
         this.canvas = this.sm.renderer.domElement;
         this.raycaster = new THREE.Raycaster();
@@ -84,8 +81,6 @@ class Scene3D {
         // The crystal is a bit taller than half the screen (shorter on phones).
         this.crystal.size = (at0.h * 2 * (portrait ? 0.42 : 0.62)) / CRYSTAL_HEIGHT;
         this.roam = { x: at0.w * (portrait ? 0.45 : 0.62), y: at0.h * (portrait ? 0.3 : 0.22) };
-        const sky = this.sm.halfSizeAt(SHIP_Z);
-        this.ship.setPath(sky.w, sky.h * (portrait ? 0.62 : 0.5), SHIP_Z);
     }
 
     bindEvents() {
@@ -168,7 +163,6 @@ class Scene3D {
             this.pos.y += (ay * this.roam.y + Math.sin(this.time * 1.3) * 0.04 - this.pos.y) * k;
             this.crystal.group.position.copy(this.pos);
             this.background.update(dt);
-            this.ship.update(dt);
         } else {
             this.crystal.group.position.copy(this.pos);
         }
