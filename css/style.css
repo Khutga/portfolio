@@ -540,37 +540,30 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
 
 .project-list {
     display: grid;
+    /* minmax(0, …) and min-width: 0 stop a long row of screens from
+       stretching the column (and the whole page) to its full length. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 80px;
     margin-top: 48px;
 }
 
 .project {
+    min-width: 0;
     scroll-margin-top: 96px;
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 40px;
-    align-items: start;
 }
 
-.project-media {
-    position: relative;
-    background: rgba(232, 236, 242, 0.045);
-    clip-path: var(--chamfer);
+.project-text {
+    max-width: 760px;
 }
 
-.project-image-wrapper .project-img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-}
-
+/* Every project shows the same thing: plain phone screens, one shape (3:5),
+   one height, rounded like a phone, in a row that scrolls sideways when it
+   runs past the column. */
 .project-gallery {
     display: flex;
-    gap: 8px;
-    height: 340px;
-    padding: 12px;
+    gap: 14px;
+    margin-top: 28px;
+    padding: 3px 3px 14px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
@@ -589,15 +582,27 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
 
 .project-gallery .project-img {
     flex: 0 0 auto;
-    height: 100%;
+    display: block;
     width: auto;
-    border-radius: 6px;
-    object-fit: contain;
+    height: 400px;
+    aspect-ratio: 3 / 5;
+    object-fit: cover;
+    border-radius: 16px;
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
+    background: #0d1018;
     scroll-snap-align: start;
+    cursor: zoom-in;
+    transition: outline-color 0.2s ease;
 }
 
-.project-img {
-    cursor: zoom-in;
+.project-gallery .project-img:hover {
+    outline-color: rgba(127, 245, 225, 0.55);
+}
+
+.project-gallery .project-img:focus-visible {
+    outline: 2px solid var(--mint);
+    outline-offset: 2px;
 }
 
 .project-title {
@@ -1032,17 +1037,12 @@ body.is-scrolled .site-nav {
 }
 
 /* ==========================================================================
-   Tablet: stack project rows
+   Tablet: smaller screens in the project rows
    ========================================================================== */
 
 @media (max-width: 1100px) {
-    .project {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-    }
-
-    .project-gallery {
-        height: 300px;
+    .project-gallery .project-img {
+        height: 340px;
     }
 }
 
@@ -1164,8 +1164,13 @@ body.is-scrolled .site-nav {
     }
 
     .project-gallery {
-        height: 280px;
-        padding: 10px;
+        gap: 10px;
+        margin-top: 22px;
+    }
+
+    .project-gallery .project-img {
+        height: 300px;
+        border-radius: 14px;
     }
 
     .field-row {

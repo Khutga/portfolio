@@ -24,5 +24,6 @@ jobs:
             .github/**
             .vscode/**
             tools/**
+            source-images/**
             **/*.py
             README.md

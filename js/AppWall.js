@@ -4,32 +4,38 @@ import * as THREE from 'three';
 // in alternate directions; the screens rest dim and light up near the crystal,
 // which bends them as it passes. Each card links to its project.
 //
-// Images come from tools/wall-thumbs.py (9:16, 270x480). [file, project id, title]
+// Plain app screens cut from the store images by tools/screens.py (3:5,
+// 270x450). [file, project id, title]; mixed so neighbours differ.
 export const WALL_IMAGES = [
-    ['guitar1', 'guitar-companion', 'Guitar Companion'],
-    ['unitools', 'unitools', 'UniTools'],
-    ['macro2', 'macro-dashboard', 'Macro Dashboard'],
-    ['ramadan2', 'ramadan-and-prayer-times', 'Ramadan & Prayer Times'],
-    ['guitar2', 'guitar-companion', 'Guitar Companion'],
-    ['unitools2', 'unitools', 'UniTools'],
-    ['macro3', 'macro-dashboard', 'Macro Dashboard'],
-    ['ramadan3', 'ramadan-and-prayer-times', 'Ramadan & Prayer Times'],
-    ['guitar3', 'guitar-companion', 'Guitar Companion'],
-    ['unitools3', 'unitools', 'UniTools'],
-    ['macro4', 'macro-dashboard', 'Macro Dashboard'],
-    ['ramadan4', 'ramadan-and-prayer-times', 'Ramadan & Prayer Times'],
-    ['guitar4', 'guitar-companion', 'Guitar Companion'],
-    ['unitools4', 'unitools', 'UniTools'],
-    ['macro5', 'macro-dashboard', 'Macro Dashboard'],
-    ['macro6', 'macro-dashboard', 'Macro Dashboard'],
-    ['guitar5', 'guitar-companion', 'Guitar Companion'],
-    ['macro7', 'macro-dashboard', 'Macro Dashboard'],
-    ['macro8', 'macro-dashboard', 'Macro Dashboard'],
-    ['macro9', 'macro-dashboard', 'Macro Dashboard'],
+    ['guitar-1', 'guitar-companion', 'Guitar Companion'],
+    ['macro-1', 'macro-dashboard', 'Macro Dashboard'],
+    ['ramadan-1', 'ramadan-and-prayer-times', 'Ramadan & Prayer Times'],
+    ['taxymaxy-2', 'taxymaxy', 'Taxymaxy'],
+    ['cfd-1', 'cfd-insurance', 'CFD Insurance'],
+    ['streaming-2', 'streaming-app', 'Streaming app'],
+    ['guitar-2', 'guitar-companion', 'Guitar Companion'],
+    ['macro-2', 'macro-dashboard', 'Macro Dashboard'],
+    ['ramadan-2', 'ramadan-and-prayer-times', 'Ramadan & Prayer Times'],
+    ['taxymaxy-3', 'taxymaxy', 'Taxymaxy'],
+    ['cfd-3', 'cfd-insurance', 'CFD Insurance'],
+    ['macro-3', 'macro-dashboard', 'Macro Dashboard'],
+    ['guitar-3', 'guitar-companion', 'Guitar Companion'],
+    ['ramadan-3', 'ramadan-and-prayer-times', 'Ramadan & Prayer Times'],
+    ['streaming-3', 'streaming-app', 'Streaming app'],
+    ['macro-4', 'macro-dashboard', 'Macro Dashboard'],
+    ['taxymaxy-1', 'taxymaxy', 'Taxymaxy'],
+    ['guitar-4', 'guitar-companion', 'Guitar Companion'],
+    ['macro-5', 'macro-dashboard', 'Macro Dashboard'],
+    ['cfd-2', 'cfd-insurance', 'CFD Insurance'],
+    ['macro-6', 'macro-dashboard', 'Macro Dashboard'],
+    ['guitar-5', 'guitar-companion', 'Guitar Companion'],
+    ['streaming-1', 'streaming-app', 'Streaming app'],
+    ['macro-7', 'macro-dashboard', 'Macro Dashboard'],
+    ['macro-8', 'macro-dashboard', 'Macro Dashboard'],
 ];
 
 const CARD_W = 0.9;
-const CARD_H = 1.6;
+const CARD_H = 1.5;   // 3:5, like the screens
 const GAP = 0.22;
 const COLUMNS = 13;
 const ROWS = 7;
