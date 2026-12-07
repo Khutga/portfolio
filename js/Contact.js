@@ -11,7 +11,7 @@ export const Contact = {
             <li><a href="https://github.com/Khutga" target="_blank" rel="noopener">GitHub</a><span>@Khutga, code and repositories</span></li>
             <li><a href="https://www.instagram.com/sdz.ali/" target="_blank" rel="noopener">Instagram</a><span>@sdz.ali</span></li>
         </ul>
-        <p class="location">Based in Nilüfer, Bursa, Türkiye.</p>
+        <p class="location">Based in Baku, Azerbaijan.</p>
 
         <h3 class="sub-title">Or send a message here</h3>
         <form id="contactForm" class="contact-form" novalidate>
