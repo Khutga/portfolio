@@ -2,7 +2,7 @@ export const Skills = {
     header: 'Skills',
     body: `
         <h2 class="section-title">Skills</h2>
-        <p class="lede">I build mobile products from first screen to backend, including real-time maps, apps with separate driver, customer and admin roles, video streaming and in-app payments.</p>
+        <p class="lede">Mobile apps from first screen to backend, and AI automation for real business work.</p>
 
         <h3 class="sub-title">What I work with</h3>
         <dl class="skill-list">
@@ -16,11 +16,11 @@ export const Skills = {
             </div>
             <div class="skill-row">
                 <dt>Backend</dt>
-                <dd>PHP and Laravel, Node.js and Express, Django, FastAPI, server-side Dart, API design, authentication</dd>
+                <dd>PHP and Laravel, Node.js and Express, Django, FastAPI, API design, authentication</dd>
             </div>
             <div class="skill-row">
                 <dt>AI and automation</dt>
-                <dd>AI, AI automation, automation</dd>
+                <dd>Claude and OpenRouter APIs, Whisper, OCR, document automation, Chrome extensions</dd>
             </div>
             <div class="skill-row">
                 <dt>Data and cloud</dt>

@@ -3,8 +3,10 @@ const tools = [
     ['dart.png', 'Dart'],
     ['react.png', 'React'],
     ['threejs.png', 'Three.js'],
+    ['laravel.svg', 'Laravel'],
     ['node.svg', 'Node.js'],
     ['python.svg', 'Python'],
+    ['claude.svg', 'Claude'],
     ['sql.png', 'SQL'],
     ['firebase.svg', 'Firebase'],
     ['ios.svg', 'iOS'],
@@ -21,8 +23,7 @@ export const About = {
         <div class="about-intro">
             <img src="./assets/profile.webp" alt="Portrait of Ali Seyidzade" class="about-photo" width="990" height="1320" draggable="false" loading="lazy" decoding="async">
             <div class="about-copy">
-                <p class="lede">I'm Ali Seyidzade, a full-stack developer based in Baku. I build mobile apps with Flutter and Dart, along with the backends and admin panels that run them.</p>
-                <p>I learn fast and like owning a product end to end: an interface that feels obvious to use on top of services that stay quick when real people depend on them.</p>
+                <p class="lede">I'm Ali Seyidzade, a full-stack developer in Baku. I build Flutter apps, the backends behind them, and AI tools that automate document-heavy work.</p>
                 <p>Alongside development, I study economics at Uludağ University.</p>
             </div>
         </div>

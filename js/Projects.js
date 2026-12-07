@@ -8,7 +8,7 @@ const projects = [
     {
         title: 'Ramazan Modu',
         kind: 'Prayer times, iftar and sahur app',
-        text: 'Finds your location and shows Diyanet-compliant prayer times, counts down to sahur and iftar to the second, sends an adhan reminder for each prayer, and brings the Quran and daily verses.',
+        text: 'Prayer times for your location, live iftar and sahur countdowns, adhan reminders, the Quran and daily verses.',
         tags: ['Prayer times', 'Iftar & sahur countdown', 'Adhan alerts', 'Quran', 'Daily verses'],
         links: [
             { label: 'Google Play', href: `${PLAY}com.codefellas.ramazan` },
@@ -18,7 +18,7 @@ const projects = [
     {
         title: 'GuitarScales',
         kind: 'Toolkit for guitarists',
-        text: 'Everything a guitarist practises with, in one app: a scale library on the fretboard (major, minor, pentatonic, blues and more), a chord dictionary, chord progressions, a metronome and a tuner.',
+        text: 'Scales on the fretboard, a chord dictionary, progressions, a metronome and a tuner in one app.',
         tags: ['Scale library', 'Chord dictionary', 'Progressions', 'Metronome', 'Tuner'],
         links: [
             { label: 'Google Play', href: `${PLAY}com.codefellas.gitar` },
@@ -28,7 +28,7 @@ const projects = [
     {
         title: 'Student MultiTool',
         kind: 'All-in-one app for students',
-        text: 'A grade calculator, exam and homework tracker with reminders, colour-coded notes, QR and barcode scanning with automatic APA citations, OCR to searchable PDF and an AI math solver, in one app.',
+        text: 'Grade calculator, exam tracker, notes, QR and barcode scanning, OCR to PDF and an AI math solver.',
         tags: ['Grade calculator', 'Exam tracker', 'OCR', 'Barcode & ISBN', 'AI math solver'],
         links: [
             { label: 'Google Play', href: `${PLAY}com.codefellas.studentmultitool` },
@@ -37,25 +37,25 @@ const projects = [
     {
         title: 'CFD Insurance',
         kind: 'Insurance platform with customer and admin apps',
-        text: 'Customers manage their policies, report claims and follow each claim until it is settled. Staff work from an admin panel for accounts and reporting.',
+        text: 'Customers manage policies and track claims; staff use an admin panel for accounts and reports.',
         tags: ['Secure sign-in', 'Admin panel', 'Reporting', 'Real-time updates', 'Notifications'],
     },
     {
         title: 'Taxymaxy',
         kind: 'Ride hailing: driver, customer and admin apps',
-        text: 'Three connected apps with live location tracking and route planning through map services, plus in-app chat and payments.',
+        text: 'Three connected apps with live tracking, route planning, in-app chat and payments.',
         tags: ['Map services', 'Route planning', 'Secure chat', 'Payments', 'Geolocation'],
     },
     {
         title: 'Macro Dashboard',
         kind: 'Macroeconomic data analysis',
-        text: 'Pulls data from central bank APIs into a Python FastAPI backend and presents it in a Flutter app with econometric charting tools.',
+        text: 'Central bank data through a FastAPI backend into a Flutter app with econometric charts.',
         tags: ['FastAPI', 'Python', 'Central bank APIs', 'Econometric charts', 'Flutter'],
     },
     {
         title: 'Streaming app',
         kind: 'Video streaming with subscriptions',
-        text: 'Video playback with quality controls and caching for uninterrupted viewing, together with subscription management and in-app purchases.',
+        text: 'Video playback with quality controls and caching, plus subscriptions and in-app purchases.',
         tags: ['Video player SDK', 'Subscriptions', 'In-app purchases', 'Caching'],
     },
 ];
@@ -102,8 +102,6 @@ export const Projects = {
                 <button type="button" class="rail-btn" data-dir="1" aria-label="Next projects">&#8250;</button>
             </div>
         </div>
-        <p class="lede">Apps I've designed and built, from the first screen to the server behind it. The first three are live in the stores.</p>
-
         <div class="project-rail" tabindex="0" aria-label="Projects, scroll sideways">
             ${projects.map(card).join('')}
         </div>
