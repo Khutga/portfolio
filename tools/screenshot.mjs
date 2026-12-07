@@ -1,11 +1,11 @@
 // Screenshot a page with headless Chrome (no npm packages; Node 22+).
 //
-//   node tools/screenshot.mjs <url> <out.png> [width=1440] [height=900] [waitMs=8000]
+//   node tools/screenshot.mjs <url> <out.png|out.jpg> [width=1440] [height=900] [waitMs=8000]
 //
 // Optional: EVAL="js expression" runs in the page just before the capture.
-// The social preview image (assets/og.png) is made with:
+// The social preview image (assets/og.jpg) is made with:
 //   python -m http.server 8765          (in the repo root, separate terminal)
-//   node tools/screenshot.mjs http://127.0.0.1:8765/ assets/og.png 1200 630 12000
+//   node tools/screenshot.mjs http://127.0.0.1:8765/ assets/og.jpg 1200 630 12000
 //
 // Set CHROME to the browser path if Chrome is not in the default location.
 import { spawn } from 'node:child_process';
@@ -63,7 +63,8 @@ if (process.env.EVAL) {
     await send('Runtime.evaluate', { expression: process.env.EVAL });
     await sleep(500);
 }
-const shot = await send('Page.captureScreenshot', { format: 'png' });
+const jpeg = /\.jpe?g$/i.test(out);
+const shot = await send('Page.captureScreenshot', jpeg ? { format: 'jpeg', quality: 86 } : { format: 'png' });
 writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
 console.log('saved', out);
 ws.close();

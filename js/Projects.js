@@ -63,6 +63,9 @@ const projects = [
     },
 ];
 
+// "Ramadan & Prayer Times" -> "ramadan-and-prayer-times" (the app wall links here).
+const slug = (title) => title.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
 const media = (p) => {
     const imgs = p.images.map((file, i) => {
         const alt = (p.alts && p.alts[i]) || (p.images.length > 1 ? `${p.title}, screen ${i + 1}` : p.title);
@@ -81,7 +84,7 @@ export const Projects = {
 
         <div class="project-list">
             ${projects.map((p) => `
-            <article class="project">
+            <article class="project" id="project-${slug(p.title)}">
                 ${media(p)}
                 <div class="project-text">
                     <h3 class="project-title">${p.title}</h3>

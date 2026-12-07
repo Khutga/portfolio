@@ -162,6 +162,46 @@ a {
     pointer-events: auto;
 }
 
+/* Darkens the bottom of the app wall so the name and links stay readable. */
+.has-webgl .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        linear-gradient(to top, rgba(5, 6, 10, 0.94) 0%, rgba(5, 6, 10, 0.7) 22%, rgba(5, 6, 10, 0) 52%),
+        linear-gradient(to bottom, rgba(5, 6, 10, 0.5) 0%, rgba(5, 6, 10, 0) 18%);
+}
+
+.has-webgl .hero-id,
+.has-webgl .hero-nav {
+    pointer-events: auto;
+}
+
+/* Name of the app under the pointer, on the wall. */
+.wall-tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: rgba(9, 11, 17, 0.92);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.wall-tip.is-visible {
+    opacity: 1;
+}
+
 .hero-id,
 .hero-nav {
     opacity: var(--hero-fade, 1);
@@ -171,22 +211,11 @@ a {
     margin: 0 0 14px;
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: clamp(2.75rem, 6vw, 5.5rem);
-    line-height: 0.92;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 0.95;
     letter-spacing: -0.02em;
     color: var(--ink);
     text-shadow: 0 2px 24px rgba(5, 6, 10, 0.8);
-}
-
-/* With WebGL the name is drawn inside the scene (so the crystal can bend it);
-   the heading stays in the page for screen readers and search engines. */
-.has-webgl .hero-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
 }
 
 .hero-role {
@@ -516,6 +545,7 @@ body.has-intro.is-ready .hero-nav a:nth-child(4) { animation-delay: 0.43s; }
 }
 
 .project {
+    scroll-margin-top: 96px;
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 40px;
@@ -1031,6 +1061,13 @@ body.is-scrolled .site-nav {
 
     .hero-id {
         grid-row: 1;
+    }
+
+    /* On phones the name sits at the top, so the wall fades out there too. */
+    .has-webgl .hero::before {
+        background:
+            linear-gradient(to bottom, rgba(5, 6, 10, 0.95) 0%, rgba(5, 6, 10, 0.75) 20%, rgba(5, 6, 10, 0) 36%),
+            linear-gradient(to top, rgba(5, 6, 10, 0.95) 0%, rgba(5, 6, 10, 0.6) 14%, rgba(5, 6, 10, 0) 30%);
     }
 
     .hero-title {
