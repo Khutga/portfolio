@@ -1,121 +1,54 @@
 export const Skills = {
-    header: "",
+    header: 'Skills',
     body: `
-        <div class="skills-wrapper">
-            <section class="skills-hero">
-                <div class="glitch-box">
-                    <h1 class="hero-name">ABOUT ME </h1>
-                    <div class="hero-line"></div>
-                </div>
-                <div class="hero-badge">
-                    <span class="pulse-dot"></span>
-                    <span class="role-title">DART & FLUTTER DEVELOPER</span>
-                </div>
-            </section>
+        <h2 class="section-title">Skills</h2>
+        <p class="lede">I build mobile products from first screen to backend, including real-time maps, apps with separate driver, customer and admin roles, video streaming and in-app payments.</p>
 
-            <section class="skills-block">
-                <div class="block-label">|| CORE PROFILE</div>
-                <p class="summary-para">
-                    I architect robust mobile infrastructures, integrating complex systems such as real-time map services, secure multi-interface (driver/customer/admin) architectures, 
-                    and advanced video streaming with secure payment processing.
-                </p>
-            </section>
+        <h3 class="sub-title">What I work with</h3>
+        <dl class="skill-list">
+            <div class="skill-row">
+                <dt>Mobile</dt>
+                <dd>Flutter and Dart, React Native, platform channels, performance profiling, real-time services</dd>
+            </div>
+            <div class="skill-row">
+                <dt>Frontend</dt>
+                <dd>React, Vue.js, Three.js, design systems in Figma and Adobe XD</dd>
+            </div>
+            <div class="skill-row">
+                <dt>Backend</dt>
+                <dd>Node.js and Express, Django, FastAPI, server-side Dart, API design, authentication</dd>
+            </div>
+            <div class="skill-row">
+                <dt>Data and cloud</dt>
+                <dd>PostgreSQL, MySQL, MongoDB, Firebase, AWS, Docker, CI/CD, query optimization</dd>
+            </div>
+        </dl>
 
-          <!--  <section class="skills-block">
-                <div class="block-label">|| PROFESSIONAL EXPERIENCE</div>
-                <div class="matrix-grid">
-                    <div class="matrix-item">
-                        <div class="matrix-head">CFD SİGORTA // FULL-STACK</div>
-                        <div class="matrix-body">
-                            Developed a comprehensive insurance app with real-time policy management, claim tracking, and secure payment integration. 
-                            Built advanced admin panels for account handling and reporting.
-                        </div>
-                    </div>
-                    <div class="matrix-item">
-                        <div class="matrix-head">STREAMING APP // FULL-STACK</div>
-                        <div class="matrix-body">
-                            Engineered high-performance video playback with quality adjustment, subscription management, and caching strategies 
-                            for uninterrupted content delivery.
-                        </div>
-                    </div>
-                    <div class="matrix-item">
-                        <div class="matrix-head">TAXYMAXY // FULL-STACK</div>
-                        <div class="matrix-body">
-                            Launched a complex taxi platform featuring real-time geolocation, route planning, and secure encrypted communication 
-                            channels between stakeholders.
-                        </div>
-                    </div>
-                </div>
-            </section> -->
-
-            <section class="skills-block">
-                <div class="block-label">|| TECHNICAL MATRIX</div>
-                <div class="matrix-grid">
-                    <div class="matrix-item">
-                        <div class="matrix-head">FRONTEND & UI ARCHITECTURE</div>
-                        <div class="matrix-body">React, Vue.js, Modern JavaScript Frameworks, User-Centric Design Systems, Figma, Adobe XD</div>
-                    </div>
-                    <div class="matrix-item">
-                        <div class="matrix-head">BACKEND & API DESIGN</div>
-                        <div class="matrix-body">Node.js, Express, Django, Dart Server-Side, Scalable API Architectures, Secure Authentication</div>
-                    </div>
-                    <div class="matrix-item">
-                        <div class="matrix-head">MOBILE ECOSYSTEM</div>
-                        <div class="matrix-body">Cross-Platform (Flutter & React Native), Method Channels, Performance Profiling, Real-time Services</div>
-                    </div>
-                    <div class="matrix-item">
-                        <div class="matrix-head">DATABASE & CLOUD</div>
-                        <div class="matrix-body">MySQL, MongoDB, PostgreSQL, Firebase, AWS, Docker, CI/CD, SQL Optimization</div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="skills-block">
-                <div class="block-label">|| ACADEMIC PATHWAY</div>
-                <div class="matrix-grid">
-                    <div class="matrix-item academic">
-                        <div class="matrix-head">BACHELOR'S DEGREE</div>
-                        <div class="matrix-head">
-                            <span class="matrix-head">Uludağ University</span><br>
-                            <span class="matrix-body">Economics</span><br>
-                            <span class="block-label" style="margin: 5px 0 0 0; font-size: 0.6rem;">SEPT 2019 - JUNE 2024</span>
-                        </div>
-                    </div>
-                    <div class="matrix-item academic">
-                        <div class="matrix-head">MASTER'S DEGREE</div>
-                        <div class="matrix-head">
-                            <span class="matrix-head">Uludağ University</span><br>
-                            <span class="matrix-body">Economics</span><br>
-                            <span class="block-label" style="margin: 5px 0 0 0; font-size: 0.6rem;">SEPT 2024 - MAY 2027</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="skills-footer">
-                <div class="footer-col">
-                    <div class="block-label">|| LANGUAGES</div>
-                    <div class="pill-row">
-                        <span class="pill">English (C1)</span>
-                        <span class="pill">Azerbaijani (Native)</span>
-                        <span class="pill">Turkish (Native)</span>
-                        <span class="pill">Russian (A1)</span>
-                    </div>
-                </div>
-                <div class="footer-col">
-                    <div class="block-label">|| KEY ECOSYSTEM</div>
-                    <div class="pill-row secondary">
-                        <span class="pill">Flutter</span>
-                        <span class="pill">Dart</span>
-                        <span class="pill">SQL</span>
-                        <span class="pill">Firebase</span>
-                        <span class="pill">Git</span>
-                        <span class="pill">React</span>
-                        <span class="pill">Node.js</span>
-                        <span class="pill">Three.js</span>
-                    </div>
-                </div>
-            </section>
+        <div class="skill-columns">
+            <div>
+                <h3 class="sub-title">Education</h3>
+                <ol class="timeline">
+                    <li>
+                        <span class="timeline-date">2024 – 2027</span>
+                        <span class="timeline-what">Master's in Economics</span>
+                        <span class="timeline-where">Uludağ University, in progress</span>
+                    </li>
+                    <li>
+                        <span class="timeline-date">2019 – 2024</span>
+                        <span class="timeline-what">Bachelor's in Economics</span>
+                        <span class="timeline-where">Uludağ University</span>
+                    </li>
+                </ol>
+            </div>
+            <div>
+                <h3 class="sub-title">Languages</h3>
+                <dl class="language-list">
+                    <div><dt>Azerbaijani</dt><dd>Native</dd></div>
+                    <div><dt>Turkish</dt><dd>Native</dd></div>
+                    <div><dt>English</dt><dd>C1, advanced</dd></div>
+                    <div><dt>Russian</dt><dd>A1, beginner</dd></div>
+                </dl>
+            </div>
         </div>
     `
 };

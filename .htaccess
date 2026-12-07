@@ -16,26 +16,29 @@ Options -Indexes
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     # HSTS: enable only AFTER confirming full-HTTPS works on seyidzade.sbs
     # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    # NOTE: 'unsafe-inline' in script-src is REQUIRED here: the <script type="importmap"> block
-    # in index.html is inline by spec, and Contact/About templates use inline handlers
-    # (onsubmit/ondragstart/onerror). Removing it breaks `import three` resolution.
+    # NOTE: 'unsafe-inline' in script-src is still REQUIRED: the <script type="importmap">
+    # block in index.html is inline by spec. (The templates no longer use inline handlers,
+    # so it could be swapped for the importmap's sha256 hash.) Removing it without that
+    # hash breaks `import three` resolution.
     # blob: in connect-src = GLTF embedded textures; worker-src blob: = Draco decoder worker;
     # 'wasm-unsafe-eval' = allow Draco WASM compile without full 'unsafe-eval'.
-    # three.js/GSAP are now self-hosted (./vendor), so no third-party script
+    # three.js/GSAP are now self-hosted (./lib), so no third-party script
     # origin is needed any more — only reCAPTCHA remains.
     Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://www.google.com https://www.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: https://www.google.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>
 
-# --- Caching: immutable 3D + image assets, short HTML ---
-<IfModule mod_expires.c>
-    ExpiresActive On
-    ExpiresByType model/gltf-binary "access plus 30 days"
-    ExpiresByType image/webp "access plus 30 days"
-    ExpiresByType image/png "access plus 30 days"
-    ExpiresByType image/svg+xml "access plus 30 days"
-    ExpiresByType application/javascript "access plus 7 days"
-    ExpiresByType text/css "access plus 7 days"
-    ExpiresByType text/html "access plus 0 seconds"
+# --- Caching ---
+# Code and pages: the browser keeps its copy but asks the server whether it
+# changed on every visit (a cheap 304 when it didn't). Without this, browsers
+# guess a cache lifetime from Last-Modified and keep serving old JS/CSS for
+# days after a deploy.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|mjs|css|json|xml|txt)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    <FilesMatch "\.(webp|png|jpe?g|svg|glb|wasm|woff2)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
 </IfModule>
 
 # --- Compression: JS/CSS/HTML/SVG are text and travel ~70% smaller ---

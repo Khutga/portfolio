@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { isLiteMode } from './device.js';
 
 export class SceneManager {
     constructor() {
@@ -13,16 +14,7 @@ export class SceneManager {
     }
 
     static isLiteMode() {
-        try {
-            if (window.innerWidth < 768) return true;
-            const conn = navigator.connection || navigator.webkitConnection;
-            if (conn && conn.saveData) return true;
-            // Truly weak devices only (e.g. 2GB RAM / 2 cores).
-            // An i3 + MX130 + 12GB must get the full scene.
-            if (navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
-            if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return true;
-        } catch (e) { /* ignore */ }
-        return false;
+        return isLiteMode();
     }
 
     init() {
@@ -109,7 +101,6 @@ export class SceneManager {
     }
 
     render() {
-        this.controls.update();
         this.renderer.render(this.scene, this.camera);
     }
 }

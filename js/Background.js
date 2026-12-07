@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { isLiteMode } from './device.js';
 
 const TRAIL_LENGTH = 90;
 const JET_TARGET_SIZE = 20; // Star Destroyer scale — big overhead flyby
@@ -18,7 +19,7 @@ export class Background {
         this.mouseX = 0;
         this.mouseY = 0;
         this.isMobile = window.innerWidth < 768;
-        this.isLite = this.detectLite();
+        this.isLite = isLiteMode();
 
         this.jet = null;
         this.jetCurve = null;
@@ -37,17 +38,6 @@ export class Background {
         this._prevTangent = new THREE.Vector3(1, 0, 0);
 
         this.init();
-    }
-
-    detectLite() {
-        try {
-            if (window.innerWidth < 768) return true;
-            const conn = navigator.connection || navigator.webkitConnection;
-            if (conn && conn.saveData) return true;
-            if (navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
-            if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return true;
-        } catch (e) { /* ignore */ }
-        return false;
     }
 
     shouldSkipJet() {

@@ -10,6 +10,9 @@ import { Contact } from './Contact.js';
 import { Projects } from './Projects.js';
 import { About } from './About.js';
 
+// reCAPTCHA v3 site key (public by design; the secret lives in config.php).
+const RECAPTCHA_SITE_KEY = '6LdYPVosAAAAABR9SpfZdem6jkRJwESVBEgft29w';
+
 class DiamondPortfolio {
     constructor() {
         this.sceneManager = new SceneManager();
@@ -29,10 +32,6 @@ class DiamondPortfolio {
         this._downTime = 0;
 
         this.init();
-
-        window.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-        }, false);
 
         window.addEventListener('dragstart', (e) => {
             if (e.target.tagName === 'IMG') {
@@ -83,6 +82,7 @@ class DiamondPortfolio {
         };
         this.ui.renderOnePageContent(this.contentMap);
         this.ui.initLightbox();
+        this.bindContactForm();
 
         // Phone / weak-device frame budget: this scene is decorative, 30 fps looks
         // the same and uses roughly half the GPU time and battery.
@@ -119,8 +119,7 @@ class DiamondPortfolio {
             console.warn('Asset failed to load:', url);
             if (loaderError) {
                 loaderError.hidden = false;
-                loaderError.textContent = 'A 3D asset failed to load — showing lite scene…';
-                loaderError.style.cssText = 'color:#ff6666;font-family:monospace;font-size:0.75rem;max-width:260px';
+                loaderError.textContent = 'Part of the 3D scene did not load. Showing a simpler version.';
             }
             // Don't hang forever on a missing .glb — finish with what we have.
             clearTimeout(this._loadFallbackTimer);
@@ -394,6 +393,7 @@ class DiamondPortfolio {
         }
 
         this.isSplitView = true;
+        document.body.classList.add('is-reading');
 
         if (this.hoveredObject) {
             Effects.hoverEffect(this.hoveredObject, false);
@@ -422,9 +422,6 @@ class DiamondPortfolio {
             this.ui.initLightbox();
         }, 1200);
 
-        if (name === 'Face_Contact') {
-            this.initContactFormLogic();
-        }
     }
 
     resetView(skipHash = false) {
@@ -433,6 +430,7 @@ class DiamondPortfolio {
             this.sceneManager.controls.enabled = true;
         }
         this.isSplitView = false;
+        document.body.classList.remove('is-reading');
 
         if (!skipHash && window.location.hash) {
             try {
@@ -451,8 +449,6 @@ class DiamondPortfolio {
         if (hintElement) {
             hintElement.style.display = 'flex';
             requestAnimationFrame(() => { hintElement.style.opacity = '1'; });
-            const label = hintElement.querySelector('.hint-text');
-            if (label) label.textContent = 'DRAG TO ORBIT • TAP CRYSTAL';
         }
 
         Effects.leaveSplitView(
@@ -499,107 +495,116 @@ class DiamondPortfolio {
                 else this.background.updateJet(deltaTime);
             }
         }
+        this.sceneManager.controls.update();
+        this.diamond.updateLabels(this.sceneManager.camera);
         this.sceneManager.render();
     }
 
 
-    initContactFormLogic() {
-
-        if (document.getElementById('recaptcha-script')) return;
-
-        const script = document.createElement('script');
-        script.id = 'recaptcha-script';
-        script.src = "https://www.google.com/recaptcha/api.js?render=6LdYPVosAAAAABR9SpfZdem6jkRJwESVBEgft29w";
-        script.async = true;
-        script.defer = true;
-        document.body.appendChild(script);
-        setTimeout(() => {
-            const oldForm = document.getElementById('contactForm');
-            if (!oldForm) return;
-
-            const newForm = oldForm.cloneNode(true);
-            oldForm.parentNode.replaceChild(newForm, oldForm);
-
-            const btn = newForm.querySelector('#sendBtn');
-            const status = newForm.querySelector('#formStatus');
-            const tokenInput = newForm.querySelector('#recaptchaToken');
-            const gotchaInput = newForm.querySelector('input[name="_gotcha"]');
-            const nameInput = newForm.querySelector('#formName');
-            const emailInput = newForm.querySelector('#formEmail');
-            const messageInput = newForm.querySelector('#formMessage');
-
-            newForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-
-                if (gotchaInput.value !== "") return;
-
-                btn.disabled = true;
-                btn.innerHTML = "VERIFYING SECURITY...";
-                status.innerHTML = "";
-
-                if (typeof grecaptcha === 'undefined') {
-                    status.innerHTML = `<span style="color:#ff0000">> ERROR: reCAPTCHA not loaded. Check internet/index.html</span>`;
-                    btn.disabled = false;
-                    btn.innerHTML = "INITIATE TRANSMISSION";
-                    return;
-                }
-
-                grecaptcha.ready(function () {
-                    grecaptcha.execute('6LdYPVosAAAAABR9SpfZdem6jkRJwESVBEgft29w', { action: 'submit' }).then(async function (token) {
-
-                        if (tokenInput) tokenInput.value = token;
-
-                        btn.innerHTML = "TRANSMITTING DATA...";
-
-                        const formData = {
-                            name: nameInput.value,
-                            email: emailInput.value,
-                            message: messageInput.value,
-                            recaptcha_token: token
-                        };
-
-                        try {
-                            const response = await fetch('./contact.php', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(formData)
-                            });
-
-                            const responseText = await response.text();
-                            let result;
-
-                            try {
-                                result = JSON.parse(responseText);
-                            } catch (err) {
-                                throw new Error("Server Error: " + responseText);
-                            }
-
-                            const setStatus = (ok, text) => {
-                                status.textContent = (ok ? '> SUCCESS: ' : '> ERROR: ') + String(text || '');
-                                status.style.color = ok ? '#00ff00' : '#ff0000';
-                                status.style.textShadow = ok ? '0 0 5px #00ff00' : '0 0 5px #ff0000';
-                            };
-                            if (result.success) {
-                                setStatus(true, result.message);
-                                newForm.reset();
-                            } else {
-                                setStatus(false, result.message);
-                            }
-
-                        } catch (error) {
-                            console.error(error);
-                            status.innerHTML = `<span style="color:#ff0000">> FATAL ERROR: CONNECTION LOST.</span>`;
-                        } finally {
-                            btn.disabled = false;
-                            btn.innerHTML = "INITIATE TRANSMISSION";
-                        }
-                    });
-                });
-            });
-        }, 800);
+    // reCAPTCHA is only fetched once someone heads for the form, so most
+    // visitors never download Google's script.
+    loadRecaptcha() {
+        if (this._recaptchaPromise) return this._recaptchaPromise;
+        this._recaptchaPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.id = 'recaptcha-script';
+            script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
+            script.async = true;
+            script.onload = () => window.grecaptcha.ready(() => resolve(window.grecaptcha));
+            script.onerror = () => {
+                this._recaptchaPromise = null;
+                reject(new Error('recaptcha'));
+            };
+            document.head.appendChild(script);
+        });
+        return this._recaptchaPromise;
     }
 
+    // Bound once, at render time, so the form works however the visitor got
+    // to it (crystal face, menu, deep link or just scrolling down).
+    bindContactForm() {
+        const form = document.getElementById('contactForm');
+        if (!form) return;
 
+        const btn = form.querySelector('#sendBtn');
+        const status = form.querySelector('#formStatus');
+        const fields = {
+            name: form.querySelector('#formName'),
+            email: form.querySelector('#formEmail'),
+            message: form.querySelector('#formMessage'),
+        };
+        const gotcha = form.querySelector('input[name="_gotcha"]');
+
+        const setStatus = (kind, text) => {
+            status.textContent = text;
+            status.dataset.kind = kind;
+        };
+
+        // Start fetching reCAPTCHA as soon as the visitor touches the form.
+        form.addEventListener('focusin', () => { this.loadRecaptcha().catch(() => {}); }, { once: true });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (gotcha && gotcha.value !== '') return;
+
+            const data = {
+                name: fields.name.value.trim(),
+                email: fields.email.value.trim(),
+                message: fields.message.value.trim(),
+            };
+            for (const el of Object.values(fields)) el.removeAttribute('aria-invalid');
+            const missing = Object.keys(data).filter((k) => !data[k]);
+            if (missing.length) {
+                missing.forEach((k) => fields[k].setAttribute('aria-invalid', 'true'));
+                fields[missing[0]].focus();
+                setStatus('error', 'Fill in your name, email and message.');
+                return;
+            }
+            if (!fields.email.checkValidity()) {
+                fields.email.setAttribute('aria-invalid', 'true');
+                fields.email.focus();
+                setStatus('error', 'Enter a valid email address, like name@example.com.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Sending…';
+            setStatus('', '');
+
+            try {
+                let grecaptcha;
+                try {
+                    grecaptcha = await this.loadRecaptcha();
+                } catch {
+                    throw new Error('The spam check could not load. Check your connection, or email me directly.');
+                }
+                const token = await grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'submit' });
+
+                let result;
+                try {
+                    const response = await fetch('./contact.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ...data, recaptcha_token: token }),
+                    });
+                    result = await response.json();
+                } catch {
+                    throw new Error("Couldn't reach the server. Check your connection and try again, or email me directly.");
+                }
+
+                if (!result || !result.success) {
+                    throw new Error((result && result.message) || 'The message could not be sent. Try again, or email me directly.');
+                }
+                setStatus('success', "Message sent. I'll reply to the email address you entered.");
+                form.reset();
+            } catch (err) {
+                setStatus('error', err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send message';
+            }
+        });
+    }
 }
 
 const app = new DiamondPortfolio();

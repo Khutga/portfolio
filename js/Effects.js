@@ -12,7 +12,7 @@ export class Effects {
         geometry.rotateX(Math.PI / 2);
 
         const material = new THREE.MeshBasicMaterial({
-            color: 0x00ffaa,
+            color: 0x7ff5e1,
             transparent: true,
             opacity: 0,
             blending: THREE.AdditiveBlending,
@@ -48,6 +48,15 @@ export class Effects {
         if (laserObj.core && laserObj.core.geometry) laserObj.core.geometry.dispose();
         if (laserObj.mat) laserObj.mat.dispose();
         if (laserObj.coreMat) laserObj.coreMat.dispose();
+    }
+
+    // World x that puts the shrunken crystal in the middle of the strip left
+    // of the panel (the panel is 80vw wide, so the strip's centre is at -0.8 in
+    // screen space). The crystal sits at z = -0.5 and the camera at z = 2.5.
+    static stripCenterX(camera) {
+        const depth = 3.0;
+        const halfWidth = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * depth * camera.aspect;
+        return -0.8 * halfWidth;
     }
 
     static enterSplitView(diamond, laserLight, hitPoint, ui, targetId, sunPosition, scene, camera, controls) {
@@ -87,7 +96,7 @@ export class Effects {
         tl.addLabel("start")
 
             .to(diamond.diamondGroup.position, {
-                x: -3.6,
+                x: this.stripCenterX(camera),
                 y: 0.0,
                 z: -0.5,
                 duration: 1.2,

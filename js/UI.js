@@ -23,7 +23,7 @@ export class UI {
         // Hide broken images gracefully (e.g. asset missing on server -> no broken-icon UI)
         document.addEventListener('error', (e) => {
             const t = e.target;
-            if (t && t.tagName === 'IMG' && t.classList.contains('tech-icon')) {
+            if (t && t.tagName === 'IMG' && t.classList.contains('tool-icon')) {
                 t.style.display = 'none';
             }
         }, true);
@@ -144,7 +144,8 @@ export class UI {
     }
 
     handleMenuHighlight() {
-        const scrollPosition = this.sidePanel.scrollTop + 150;
+        // A section counts as current once its top passes 40% of the visible panel.
+        const scrollPosition = this.sidePanel.scrollTop + this.sidePanel.clientHeight * 0.4;
         let currentSectionId = "";
 
         const isAtBottom = Math.abs(this.sidePanel.scrollHeight - this.sidePanel.scrollTop - this.sidePanel.clientHeight) < 10;
@@ -181,21 +182,29 @@ export class UI {
         menuBtn.setAttribute('aria-label', 'Open section menu');
         menuBtn.setAttribute('aria-expanded', 'false');
         menuBtn.setAttribute('aria-controls', 'nav-menu');
+        menuBtn.innerHTML = '<span class="menu-glyph" aria-hidden="true"></span><span>Sections</span>';
         document.body.appendChild(menuBtn);
 
-        const menuContainer = document.createElement('div');
+        const menuContainer = document.createElement('nav');
         menuContainer.id = 'nav-menu';
         menuContainer.className = 'nav-menu';
+        menuContainer.setAttribute('aria-label', 'Sections');
+
+        const homeLabel = document.createElement('p');
+        homeLabel.className = 'nav-name';
+        homeLabel.textContent = 'Ali Seyidzade';
+        menuContainer.appendChild(homeLabel);
 
         const items = [
-            { label: 'ABOUT', id: 'Face_About' },
-            { label: 'SKILLS', id: 'Face_Experience' },
-            { label: 'PROJECTS', id: 'Face_Projects' },
-            { label: 'CONTACT', id: 'Face_Contact' }
+            { label: 'About', id: 'Face_About' },
+            { label: 'Skills', id: 'Face_Experience' },
+            { label: 'Projects', id: 'Face_Projects' },
+            { label: 'Contact', id: 'Face_Contact' }
         ];
 
         items.forEach(item => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'nav-btn';
             btn.innerText = item.label;
             btn.dataset.id = item.id;
@@ -338,7 +347,10 @@ export class UI {
         if (this.lastActiveId === faceId) return;
         this.lastActiveId = faceId;
 
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-page'));
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            b.classList.remove('active-page');
+            b.removeAttribute('aria-current');
+        });
 
         const targetBtn = document.querySelector(`.nav-btn[data-id="${faceId}"]`);
         if (targetBtn) {
@@ -370,8 +382,7 @@ export class UI {
             const section = document.createElement('section');
             section.id = key;
             section.classList.add('onepage-section');
-            section.style.marginBottom = "150px";
-            section.style.paddingTop = "20px";
+            if (sectionData.header) section.setAttribute('aria-label', sectionData.header);
             // Park every image src as data-src *before* it reaches the DOM. An
             // <img src> that was parsed once can still fire its request even if
             // the attribute is stripped a moment later, so rewrite the markup.
