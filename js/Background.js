@@ -1,9 +1,5 @@
 import * as THREE from 'three';
 import { isLiteMode } from './device.js';
-import { Ship } from './Ship.js';
-
-const SHARD_COUNT = 22;      // desktop
-const SHARD_COUNT_LITE = 9; // phones / weak devices
 
 export class Background {
     constructor(scene) {
@@ -18,14 +14,6 @@ export class Background {
         this.isMobile = window.innerWidth < 768;
         this.isLite = isLiteMode();
 
-        this.shards = null;
-        this.shardData = [];
-        this.shardTime = 0;
-        this._m = new THREE.Matrix4();
-        this._q = new THREE.Quaternion();
-        this._e = new THREE.Euler();
-        this._p = new THREE.Vector3();
-        this._s = new THREE.Vector3();
 
         this.init();
     }
@@ -36,51 +24,6 @@ export class Background {
         this.createDustClouds();
         this.createTwinklingStars();
         this.createLights();
-        this.createShards();
-        this.ship = new Ship(this.scene, { trails: !this.isLite, compact: this.isMobile });
-    }
-
-    // Small glass shards drifting through the scene, cut like the main stone.
-    // One InstancedMesh = one draw call for all of them.
-    createShards() {
-        const count = this.isLite ? SHARD_COUNT_LITE : SHARD_COUNT;
-        const geo = new THREE.OctahedronGeometry(1, 0);
-        geo.scale(0.55, 1, 0.55);
-        const mat = new THREE.MeshStandardMaterial({
-            color: 0x8fe8dc,
-            metalness: 0.55,
-            roughness: 0.08,
-            envMapIntensity: 1.1,
-            flatShading: true,
-            transparent: true,
-            opacity: 0.42,
-            depthWrite: false
-        });
-        this.shards = new THREE.InstancedMesh(geo, mat, count);
-        this.shards.frustumCulled = false;
-        this.shards.raycast = () => { };
-
-        for (let i = 0; i < count; i++) {
-            // A shell around the stone, kept out of the middle of the view so
-            // nothing drifts in front of the crystal or the text.
-            let x, y, z, spread;
-            do {
-                z = -9 - Math.random() * 18;
-                spread = -z * 0.85; // roughly the visible half-width at that depth
-                x = (Math.random() - 0.5) * 2.4 * spread;
-                y = (Math.random() - 0.5) * 1.3 * spread;
-            } while (Math.abs(x) < spread * 0.38 && Math.abs(y) < spread * 0.42);
-            this.shardData.push({
-                base: new THREE.Vector3(x, y, z),
-                size: 0.2 + Math.random() * 0.45,
-                rot: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6),
-                spin: new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.4),
-                bob: Math.random() * Math.PI * 2,
-                drift: 0.15 + Math.random() * 0.35
-            });
-        }
-        this.updateAmbient(0);
-        this.scene.add(this.shards);
     }
 
     createNebula() {
@@ -329,28 +272,5 @@ export class Background {
             this.twinkleStars.position.y += (targetY - this.twinkleStars.position.y) * 0.05;
         }
 
-        this.updateAmbient(deltaTime);
-    }
-
-    // Keeps running while the panel is open, so the scene beside it stays alive.
-    updateAmbient(deltaTime) {
-        if (this.ship) this.ship.update(deltaTime);
-        if (!this.shards) return;
-        this.shardTime += deltaTime;
-        const t = this.shardTime;
-        for (let i = 0; i < this.shardData.length; i++) {
-            const d = this.shardData[i];
-            this._p.set(
-                d.base.x + Math.sin(t * 0.05 * d.drift + d.bob) * 1.2 + this.mouseX * 2.5,
-                d.base.y + Math.sin(t * 0.3 * d.drift + d.bob) * 0.4 - this.mouseY * 2.5,
-                d.base.z
-            );
-            this._e.set(d.rot.x + t * d.spin.x, d.rot.y + t * d.spin.y, d.rot.z + t * d.spin.z);
-            this._q.setFromEuler(this._e);
-            this._s.setScalar(d.size);
-            this._m.compose(this._p, this._q, this._s);
-            this.shards.setMatrixAt(i, this._m);
-        }
-        this.shards.instanceMatrix.needsUpdate = true;
     }
 }
