@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { isLiteMode } from './device.js';
+import { Ship } from './Ship.js';
 
 // --- The cut -----------------------------------------------------------------
 // An octagonal brilliant-style gem, generated here instead of loaded from a
@@ -81,7 +82,9 @@ export class Diamond {
 
         this.scene.add(this.diamondGroup);
         this.buildGem();
-        this.createEnergyRing();
+        // The ship orbits the stone; its trail is the ring around it.
+        this.ship = new Ship(scene, { trails: true });
+        this._center = new THREE.Vector3();
     }
 
     buildGem() {
@@ -166,46 +169,6 @@ export class Diamond {
         this.rotationSpeed = THREE.MathUtils.clamp(this.rotationSpeed + amount, -0.25, 0.25);
     }
 
-    createEnergyRing() {
-        const particleCount = this.isLite ? 80 : 200;
-        const radius = 0.8;
-        const positions = new Float32Array(particleCount * 3);
-
-        for (let i = 0; i < particleCount; i++) {
-            const angle = (i / particleCount) * Math.PI * 2;
-            positions[i * 3] = Math.cos(angle) * radius + (Math.random() - 0.5) * 0.05;
-            positions[i * 3 + 1] = (Math.random() - 0.5) * 0.05;
-            positions[i * 3 + 2] = Math.sin(angle) * radius + (Math.random() - 0.5) * 0.05;
-        }
-
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 32;
-        canvas.height = 32;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-        grad.addColorStop(0, 'white');
-        grad.addColorStop(1, 'transparent');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(16, 16, 16, 0, Math.PI * 2);
-        ctx.fill();
-
-        this.energyRing = new THREE.Points(geometry, new THREE.PointsMaterial({
-            color: 0x7ff5e1,
-            size: 0.03,
-            map: new THREE.CanvasTexture(canvas),
-            transparent: true,
-            opacity: 0.3,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-        }));
-        this.energyRing.rotation.y = Math.PI / 1.8;
-        this.scene.add(this.energyRing);
-    }
-
     update(dt, animate = true) {
         const now = performance.now();
         // Per-frame amounts are tuned for 60 fps; scale by elapsed time so phones
@@ -226,13 +189,10 @@ export class Diamond {
         g.position.y = animate ? Math.sin(now * 0.0015) * 0.08 : 0;
         g.scale.setScalar(this.baseScale * this.layout.scale * this.introScale);
 
-        const ring = this.energyRing;
-        ring.position.copy(g.position);
-        ring.scale.setScalar(this.layout.scale * this.introScale);
-        if (animate) {
-            ring.rotation.y += 0.005 * step;
-            ring.rotation.z = Math.sin(now * 0.001) * 0.10;
-            ring.material.opacity = 0.15 + ((Math.sin(now * 0.002) * 0.5) + 0.5) * 0.3;
+        const size = this.baseScale * this.layout.scale * this.introScale * 2; // 1 = resting desktop size
+        if (animate || !this._shipPlaced) {
+            this._shipPlaced = true;
+            this.ship.update(animate ? dt : 0, this._center.set(g.position.x, 0, 0), size);
         }
     }
 }
