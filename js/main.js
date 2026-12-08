@@ -66,7 +66,7 @@ class Scene3D {
 
     // Fit the wall and the crystal to the screen's shape.
     layout() {
-        const portrait = window.innerWidth / window.innerHeight < 0.9;
+        const portrait = this.sm.camera.aspect < 0.9;
         const at0 = this.sm.halfSizeAt(0);
         this.portrait = portrait;
         this.wall.group.position.set(0, portrait ? 0.4 : 0.15, WALL_Z);
@@ -138,7 +138,8 @@ class Scene3D {
     // What is under the pointer: the crystal first (it is in front), then a screen.
     targetAt(e) {
         if (!this.ready || window.scrollY > window.innerHeight * 0.5) return null;
-        this.pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+        const { w, h } = this.sm.viewSize();
+        this.pointer.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
         this.raycaster.setFromCamera(this.pointer, this.sm.camera);
         if (this.crystal.hitTest(this.raycaster)) return { crystal: true };
         const card = this.wall.hitTest(this.raycaster);
@@ -190,7 +191,8 @@ class Scene3D {
             p.steps++;
             r.setPixelRatio(Math.max(0.75, r.getPixelRatio() * 0.75));
             r.transmissionResolutionScale = Math.max(0.35, r.transmissionResolutionScale * 0.7);
-            r.setSize(window.innerWidth, window.innerHeight);
+            const { w, h } = this.sm.viewSize();
+            r.setSize(w, h, false);
         }
         p.frames = 0;
         p.time = 0;
@@ -202,9 +204,9 @@ class Scene3D {
         if (this.minFrameMs && now - this.lastFrame < this.minFrameMs - 1) return;
         this.lastFrame = now;
         const dt = Math.min(this.clock.getDelta(), 0.05);
-        // "Reduce motion" (also switched on by battery savers on many phones)
-        // slows the scene to a calm drift rather than freezing it.
-        const mdt = this.reduced ? dt * 0.35 : dt;
+        // "Reduce motion" (also switched on by battery savers and "Remove
+        // animations" on many phones) slows the scene rather than freezing it.
+        const mdt = this.reduced ? dt * 0.6 : dt;
         this.time += mdt;
 
         // The scene only lives on the opening screen; once it's scrolled away
@@ -263,12 +265,16 @@ async function start() {
 
     // The compact section menu appears once the opening screen is scrolled past.
     // The opening text fades as the stone glides across it.
-    const root = document.documentElement;
+    // Only toggles the class when it changes and sets the fade on the hero
+    // alone, so scrolling doesn't restyle the whole page each frame.
+    const hero = document.querySelector('.hero');
+    let scrolled = null;
     const onScroll = () => {
         const y = window.scrollY;
         const h = window.innerHeight;
-        document.body.classList.toggle('is-scrolled', y > h * 0.6);
-        root.style.setProperty('--hero-fade', Math.max(0, 1 - y / (h * 0.45)).toFixed(3));
+        if (scrolled !== y > h * 0.6) document.body.classList.toggle('is-scrolled', (scrolled = y > h * 0.6));
+        if (y > h) return;
+        hero?.style.setProperty('--hero-fade', Math.max(0, 1 - y / (h * 0.45)).toFixed(3));
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();

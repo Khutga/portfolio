@@ -18,13 +18,18 @@ export class SceneManager {
             stencil: false
         });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isLite ? 1.25 : 2));
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setClearColor(0x05060a, 1);
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.6;
         this.renderer.domElement.className = 'scene';
         this.renderer.domElement.setAttribute('aria-hidden', 'true');
         document.body.prepend(this.renderer.domElement);
+        // CSS sizes the canvas to the tallest viewport (100lvh), so the
+        // phone's address bar sliding in and out never resizes it mid-scroll.
+        const { w, h } = this.viewSize();
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
 
         this.camera.position.z = 6;
         // The glass re-renders the scene behind it; at lower resolution on
@@ -35,11 +40,11 @@ export class SceneManager {
         this.scene.environment = pmremGenerator.fromScene(new RoomEnvironment()).texture;
         pmremGenerator.dispose();
 
-        this._lastW = window.innerWidth;
-        this._lastH = window.innerHeight;
+        this._lastW = w;
+        this._lastH = h;
 
-        // Mobile browsers fire resize on every address-bar show/hide; coalesce
-        // them into one rAF so we never rebuild the drawing buffer mid-scroll.
+        // Coalesce resizes into one rAF; onWindowResize skips the ones that
+        // don't change the canvas (address-bar show/hide on phones).
         let resizeRaf = 0;
         window.addEventListener('resize', () => {
             if (resizeRaf) return;
@@ -54,16 +59,21 @@ export class SceneManager {
         return this._lastW < 768;
     }
 
+    // The canvas's size on screen, in CSS pixels.
+    viewSize() {
+        const c = this.renderer.domElement;
+        return { w: c.clientWidth || window.innerWidth, h: c.clientHeight || window.innerHeight };
+    }
+
     onWindowResize() {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
+        const { w, h } = this.viewSize();
         if (w === this._lastW && h === this._lastH) return;
         this._lastW = w;
         this._lastH = h;
 
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
-        this.renderer.setSize(w, h);
+        this.renderer.setSize(w, h, false);
     }
 
     // Half the visible width and height of the view at depth z.
