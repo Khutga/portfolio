@@ -126,9 +126,14 @@ class Scene3D {
         });
 
         // Click the crystal: a spin and a glint. Click a screen: go to that project.
+        // On phones a tap on a screen does nothing (too easy to hit by accident
+        // while scrolling); only a mouse click opens the project.
+        let lastPointer = 'mouse';
+        this.canvas.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
         this.canvas.addEventListener('click', (e) => {
             const target = this.targetAt(e);
             if (!target) return;
+            if (target.card && lastPointer !== 'mouse') return;
             if (target.crystal) this.crystal.pulse();
             else document.getElementById(`project-${target.card.userData.project}`)
                 ?.scrollIntoView({ behavior: this.reduced ? 'auto' : 'smooth', block: 'start', inline: 'start' });
