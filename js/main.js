@@ -41,13 +41,16 @@ class Scene3D {
         this.time = 0;
         this.lastScrollY = window.scrollY;
         // Where the crystal is heading (in -1..1 of the free area) and whether
-        // a mouse is steering it; touch screens get a slow drift instead.
+        // a mouse or finger is steering it; otherwise it drifts on its own,
+        // nudged by tilting the phone.
         this.aim = { x: 0.35, y: 0, steered: false, lastMove: 0 };
+        this.tilt = { x: 0, y: 0, base: null };
         this.pos = new THREE.Vector3(0.5, -0.2, 0);
         this.reduced = reducedMotion.matches;
         reducedMotion.addEventListener?.('change', (e) => { this.reduced = e.matches; });
         this.minFrameMs = this.sm.isLite ? 1000 / 30 : 0;
         this.lastFrame = 0;
+        this.perf = { frames: 0, time: 0, steps: 0 };
 
         // Small label that follows the pointer over a screen: which app it is.
         this.tip = document.createElement('div');
@@ -69,7 +72,7 @@ class Scene3D {
         this.wall.group.position.set(0, portrait ? 0.4 : 0.15, WALL_Z);
         this.wall.group.scale.setScalar(portrait ? 0.62 : 1);
         this.crystal.size = (at0.h * 2 * (portrait ? 0.38 : 0.58)) / CRYSTAL_HEIGHT;
-        this.roam = { x: at0.w * (portrait ? 0.45 : 0.62), y: at0.h * (portrait ? 0.3 : 0.24) };
+        this.roam = { x: at0.w * (portrait ? 0.62 : 0.62), y: at0.h * (portrait ? 0.32 : 0.24) };
     }
 
     bindEvents() {
@@ -93,6 +96,33 @@ class Scene3D {
             this.canvas.style.cursor = target ? 'pointer' : '';
             if (target && target.card) this.showTip(e, target.card.userData.title);
             else this.hideTip();
+        });
+
+        // Touch: the crystal follows the finger while it is on the scene
+        // (vertical swipes still scroll the page; the canvas allows pan-y).
+        const touchAim = (e) => {
+            if (e.pointerType === 'mouse') return;
+            this.aim.x = (e.clientX / window.innerWidth) * 2 - 1;
+            this.aim.y = -((e.clientY / window.innerHeight) * 2 - 1);
+            this.aim.steered = true;
+            this.aim.lastMove = this.time;
+        };
+        this.canvas.addEventListener('pointerdown', touchAim);
+        this.canvas.addEventListener('pointermove', touchAim);
+
+        // Tilting the phone nudges the crystal and the stars. Measured from how
+        // the phone was held at first, slowly re-centring, so any grip works.
+        // (Android sends this freely; iOS would need a permission prompt.)
+        window.addEventListener('deviceorientation', (e) => {
+            if (e.beta == null || e.gamma == null) return;
+            const t = this.tilt;
+            if (!t.base) t.base = { b: e.beta, g: e.gamma };
+            t.base.b += (e.beta - t.base.b) * 0.01;
+            t.base.g += (e.gamma - t.base.g) * 0.01;
+            const clamp = (v) => Math.max(-1, Math.min(1, v));
+            t.x = clamp((e.gamma - t.base.g) / 20);
+            t.y = clamp(-(e.beta - t.base.b) / 20);
+            this.background.updateMousePosition(t.x * 0.4, -t.y * 0.4);
         });
 
         // Click the crystal: a spin and a glint. Click a screen: go to that project.
@@ -147,36 +177,60 @@ class Scene3D {
         this.crystal.extraSpin = 2.5;
     }
 
+    // If the device can't keep up (under ~22 fps), draw fewer pixels: up to
+    // two steps down in resolution, so motion stays smooth on slower phones.
+    adaptQuality(dt) {
+        const p = this.perf;
+        if (!this.ready || p.steps >= 2) return;
+        p.frames++;
+        p.time += dt;
+        if (p.time < 2) return;
+        if (p.frames / p.time < 22) {
+            const r = this.sm.renderer;
+            p.steps++;
+            r.setPixelRatio(Math.max(0.75, r.getPixelRatio() * 0.75));
+            r.transmissionResolutionScale = Math.max(0.35, r.transmissionResolutionScale * 0.7);
+            r.setSize(window.innerWidth, window.innerHeight);
+        }
+        p.frames = 0;
+        p.time = 0;
+    }
+
     animate = () => {
         requestAnimationFrame(this.animate);
         const now = performance.now();
         if (this.minFrameMs && now - this.lastFrame < this.minFrameMs - 1) return;
         this.lastFrame = now;
         const dt = Math.min(this.clock.getDelta(), 0.05);
-        this.time += dt;
+        // "Reduce motion" (also switched on by battery savers on many phones)
+        // slows the scene to a calm drift rather than freezing it.
+        const mdt = this.reduced ? dt * 0.35 : dt;
+        this.time += mdt;
 
         // The scene only lives on the opening screen; once it's scrolled away
         // there is nothing to draw.
         if (window.scrollY > window.innerHeight * 1.02) return;
 
-        const animate = !this.reduced;
-        if (animate) {
-            // Without a mouse (or after 4 s idle) the crystal drifts on its own,
-            // a slow figure-of-eight across the wall.
-            let ax = this.aim.x, ay = this.aim.y;
-            if (!this.aim.steered || this.time - this.aim.lastMove > 4) {
-                ax = Math.sin(this.time * 0.23) * 0.85;
-                ay = Math.sin(this.time * 0.37) * 0.6;
-            }
-            const k = 1 - Math.exp(-dt * 2.2);
-            this.pos.x += (ax * this.roam.x - this.pos.x) * k;
-            this.pos.y += (ay * this.roam.y + Math.sin(this.time * 1.3) * 0.04 - this.pos.y) * k;
-            this.background.update(dt);
+        // Without a mouse or finger (or after 4 s idle) the crystal drifts on
+        // its own, a figure-of-eight across the wall (livelier on phones),
+        // plus whatever the phone's tilt adds.
+        let ax = this.aim.x, ay = this.aim.y;
+        if (!this.aim.steered || this.time - this.aim.lastMove > 4) {
+            const sp = this.portrait ? 1.7 : 1;
+            const clamp = (v) => Math.max(-1, Math.min(1, v));
+            ax = clamp(Math.sin(this.time * 0.23 * sp) * 0.85 + this.tilt.x * 0.7);
+            ay = clamp(Math.sin(this.time * 0.37 * sp) * 0.6 + this.tilt.y * 0.7);
         }
+        const k = 1 - Math.exp(-dt * 2.2);
+        this.pos.x += (ax * this.roam.x - this.pos.x) * k;
+        this.pos.y += (ay * this.roam.y + Math.sin(this.time * 1.3) * 0.04 - this.pos.y) * k;
+        this.background.update(mdt);
+
         this.crystal.group.position.copy(this.pos);
-        this.crystal.update(dt, animate);
+        this.crystal.update(mdt, true);
         this.crystalNdc.copy(this.pos).project(this.sm.camera);
-        this.wall.update(dt, this.sm.camera, this.crystalNdc, animate);
+        this.wall.update(mdt, this.sm.camera, this.crystalNdc, true);
+        this.adaptQuality(dt);
         this.sm.render();
     };
 }
